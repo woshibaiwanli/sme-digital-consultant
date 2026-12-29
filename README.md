@@ -1,0 +1,58 @@
+# 中小企业数字化转型咨询助手（练习项目）
+
+面向中小企业智改数转场景的内部 AI 咨询工具（需求原型）：覆盖「初筛 → 深度访谈/诊断 → 解决方案 → 申报书」主流程，并提供数据看板与 AI 助手（诊断报告修改、语音转文字）。
+
+> **项目定位**：个人 Java 全栈练手项目；不投入真实业务使用，但按“可上线”的工程标准规划、实现与验收。演示数据全部自拟。
+>
+> **当前状态：规划 v2.0 已重写，等待确认**。尚未编写任何业务代码，也尚未连接 GitHub 远程仓库。
+
+## 先看什么
+
+- **项目规划（v2.0 全文修订版）**：[`docs/00-项目规划.md`](docs/00-项目规划.md)
+  - 第 0 章：Java 可行性结论、对旧规划的修正、本机与 GitHub 连接器实检结果
+  - 第 1–2 章：目标范围、Java 技术方案与选型（含被否决备选）
+  - 第 3–5 章：目录结构、M0–M8 里程碑、WBS 任务清单
+  - 第 6–8 章：假设/待确认项、风险、验收标准
+  - 第 9 章：单人 Git/GitHub 工作流（含连接器能力边界）
+- 需求原文说明：[`docs/requirements/README.md`](docs/requirements/README.md)（原文不入库）
+- 架构决策记录目录：`docs/adr/`（M0 起补充 ADR-0001）
+
+## 已定决策
+
+- **D1 = A**：全新从零实现，不读取、不借鉴、不对比当前目录下任何其他项目。
+- **D7 = GitHub**：账号 `woshibaiwanli`；目标仓库 `woshibaiwanli/sme-digital-consultant`（建议 Private，待确认）。
+- **后端**：Java 21 LTS + Spring Boot 4.1.x（Spring MVC + Spring Security 7 会话/CSRF + Spring JDBC `JdbcClient` + Flyway + Spring AI 2.0.x + Apache POI/poi-tl）。
+- **前端**：Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + docx-preview。
+- **数据库/部署**：MySQL 8；Docker Compose + Nginx；GitHub Actions CI。
+
+## 当前已完成
+
+- [x] 项目目录 `sme-digital-consultant/`
+- [x] 本地 Git 仓库（`main`）；规划 v2.0 全文重写（待重建为干净历史并提交）
+- [ ] GitHub 仓库创建与首次推送（待你确认 T1–T3）
+- [ ] M0：模板/规则/样例、环境验证（JDK 21、Docker/MySQL）
+- [ ] M1：后端底座与身份权限（尚未开始）
+
+## 规划中的目录结构（M1 起逐步落地）
+
+```text
+sme-digital-consultant/
+├── docs/                 # 规划、口径说明、ADR、API、运维手册、演示脚本
+├── backend/              # Spring Boot 4.1 + Java 21（Maven 单模块）
+├── frontend/             # Vue 3 + TypeScript + Vite
+├── templates/            # 5 类文档模板、评分规则、虚构企业样例（版本化）
+├── deploy/               # Docker Compose、Nginx、备份脚本
+├── scripts/              # 初始化、数据重置、对账脚本
+├── .github/workflows/    # CI（首次推送后启用）
+└── README.md
+```
+
+## 本机环境准备（M0）
+
+- 当前默认 `java` 是 1.8；JDK 21 位于 `D:/Java/jdk21`（21.0.7 LTS），M0 需把项目 `JAVA_HOME` 切到它。
+- 已有：Maven 3.9.4、Node 22.23.4 / npm 10.9.9、MySQL 8.0.43。
+- 缺少：Docker 不在 PATH，M0 需安装 Docker Desktop（或先使用本机 MySQL 开发，CI 用 Testcontainers）。
+
+## 许可
+
+内部练习项目，未开放许可。
