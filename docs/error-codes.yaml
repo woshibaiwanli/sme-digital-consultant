@@ -11,6 +11,10 @@ codes:
   - { code: AUTH_UNAUTHENTICATED, http: 401, source: requirement, message_source: proposal, retryable: false, display: toast, action: 跳转登录 }
   - { code: AUTH_LOGIN_FAILED,    http: 401, source: architect,  message_source: proposal, retryable: true,  display: inline, action: 重新输入 }
   - { code: AUTH_NO_PERMISSION,   http: 403, source: architect,  message_source: proposal, retryable: false, display: toast, action: 无 }
+  # ---- 参数与路由（统一错误处理新增，2026-12-31） ----
+  - { code: PARAM_INVALID,        http: 400, source: architect,  message_source: proposal, retryable: false, display: toast, action: 修正参数后重试, note: "缺少/非法参数、请求体格式错误；智能体工具参数错误也以此码写回观察结果" }
+  - { code: RESOURCE_NOT_FOUND,   http: 404, source: architect,  message_source: proposal, retryable: false, display: toast, action: 无, note: "接口或资源不存在（已下线的旧接口也返回此码）" }
+  - { code: METHOD_NOT_ALLOWED,   http: 405, source: architect,  message_source: proposal, retryable: false, display: toast, action: 无 }
   # ---- 文件 ----
   - { code: FILE_FORMAT_UNSUPPORTED, http: 400, source: requirement, message_source: requirement, retryable: false, display: toast, action: 重新上传 }
   - { code: FILE_SIZE_EXCEEDED,      http: 400, source: architect,  message_source: requirement_partial, retryable: false, display: toast, action: 重新上传 }
