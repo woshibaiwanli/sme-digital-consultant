@@ -93,6 +93,20 @@ public class AiRepo {
                 """).param(id).query(MessageRow.class).optional();
     }
 
+    /** 智能体/任务占位消息：更新任务绑定与内容（重试时重新绑定新任务）。 */
+    public void updateMessageTaskAndContent(long messageId, Long taskId, String content) {
+        jdbc.sql("UPDATE ai_message SET task_id = ?, content = ? WHERE id = ?")
+                .param(taskId).param(content).param(messageId).update();
+    }
+
+    public void updateMessageContent(long messageId, String content) {
+        jdbc.sql("UPDATE ai_message SET content = ? WHERE id = ?").param(content).param(messageId).update();
+    }
+
+    public void updateMessageTask(long messageId, long taskId) {
+        jdbc.sql("UPDATE ai_message SET task_id = ? WHERE id = ?").param(taskId).param(messageId).update();
+    }
+
     // ---- snapshots ----
     public void insertSnapshot(long epId, String stage, Long fileId, String promptVersion,
                                String templateVersion, String model, String ruleVersion,

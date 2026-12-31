@@ -61,4 +61,35 @@ public final class Rows {
     public record FileItem(Long id, String stage, String kind, String source, String fileName,
                            String mime, Long sizeBytes, LocalDateTime effectiveAt,
                            Boolean current, String missingReason) {}
+
+    // ==================== 知识库 ====================
+
+    public record KbDocumentRow(Long id, String title, String category, String source,
+                                String fileName, String mime, Long sizeBytes, String storageKey,
+                                String status, Integer chunkCount, Long createdBy,
+                                LocalDateTime createdAt) {}
+
+    public record KbChunkRow(Long id, Long documentId, Integer seq, String content, Integer charCount) {}
+
+    /** 检索候选：chunk 内容 + 所属文档元信息。 */
+    public record KbChunkHit(Long chunkId, Long documentId, String title, String category,
+                             Integer seq, String content) {}
+
+    // ==================== 智能体 ====================
+
+    public record AgentRunRow(Long id, Long conversationId, Long replyMessageId, Long taskId,
+                              Long userId, String question, String status, String answer,
+                              String errorCode, String errorMsg, Integer stepsCount,
+                              Integer maxSteps, String modelId, LocalDateTime startedAt,
+                              LocalDateTime finishedAt, LocalDateTime createdAt) {}
+
+    public record AgentStepRow(Long id, Long runId, Integer seq, String type, String thought,
+                               String toolName, String toolArgs, String observation,
+                               Boolean success, Long latencyMs, LocalDateTime createdAt) {}
+
+    /** 企业查询工具用：企业-项目 + 状态。 */
+    public record EnterpriseHitRow(Long epId, Long enterpriseId, String enterpriseName,
+                                   String creditCode, String industry, String policyName,
+                                   String status, String screeningConclusion, LocalDate surveyDate,
+                                   String diagnosisLevel, String existingSystem) {}
 }
