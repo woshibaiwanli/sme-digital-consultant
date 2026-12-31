@@ -43,3 +43,12 @@
 - Spring Boot 4.2.x：2026-11 刚发布，第三方兼容未验证。
 - MyBatis-Plus：Boot 4 适配不确定；本项目报表 SQL 为主，`JdbcClient` 足够。
 - LangChain4j：与 Spring AI 二选一，避免双框架；本版无 Agent 编排需求。
+
+## 实施期修订（2026-12-31，M1–M8 落地后回填）
+
+1. **实际锁定版本**：Spring Boot **4.1.4**（Spring Framework 7.0.12 / Spring Security 7.1.4 / Flyway 12.4 / Jackson 3.1.9 `tools.jackson`）。
+2. **Spring AI 2.0.x 未引入依赖**：自研 `LlmGateway`/`AsrGateway` 直接基于 `RestClient`（OpenAI 兼容协议），框架留待出现真实多供应商需求时再评估——减少一层抽象与版本耦合。
+3. **poi-tl 未引入**：自研 `DocxTemplateEngine`（`${key}` 占位符跨 run 替换 + 残留检查）覆盖演示模板需求；如未来出现表格循环/图片类复杂模板再引入 poi-tl。
+4. **测试数据库用 H2（MySQL 模式）替代 Testcontainers**：首次构建提速且 CI 无需 Docker；迁移 SQL 保持可移植语法，生产仍为 MySQL 8。
+5. **Boot 4 平台适配要点（踩坑记录）**：Jackson 3 换包（`com.fasterxml.jackson.databind` → `tools.jackson.databind`）；Flyway 需引入独立 starter `spring-boot-starter-flyway`；`DaoAuthenticationProvider` 需显式传入 `UserDetailsService`；`TestRestTemplate` 已移除（测试改用 JDK HttpClient）。
+6. **运行镜像不含 H2**（`demo` Maven profile 仅本地离线演示用）。

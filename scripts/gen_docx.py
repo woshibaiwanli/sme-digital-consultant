@@ -92,7 +92,7 @@ def screening_doc(data=None, out_rel="screening/初筛调研表-v1.docx"):
 def diagnosis_template():
     doc = Document()
     doc.add_heading("中小企业数字化转型诊断报告（模板 V1.0）", 0)
-    doc.add_paragraph("说明：${var} 为系统变量占位符；${ai:*} 为 AI 生成段落占位符，生成后必须全部被替换，不得残留。")
+    doc.add_paragraph("说明：模板中的系统变量与 AI 段落占位符在生成时必须全部被替换，不得残留任何占位符。")
 
     doc.add_heading("一、企业概况", 1)
     field_table(doc, [
@@ -177,8 +177,8 @@ def declaration_template():
     doc = Document()
     doc.add_heading("中小企业数字化转型项目申报书（演示模板 V1.0）", 0)
     doc.add_paragraph(
-        "说明：系统已有字段以 ${var} 填充；标记 ${ai:*} 的段落由 AI 按提示词生成，"
-        "生成后人工审核。行业使用变量 ${industry}，不得写死具体行业。"
+        "说明：系统已有字段由变量填充；标记为 AI 段落的部分由模型按提示词生成，"
+        "生成后人工审核。行业使用变量取值，不得写死具体行业。"
     )
     doc.add_heading("一、企业基本信息", 1)
     field_table(doc, [
@@ -216,7 +216,7 @@ def declaration_template():
                 doc.add_paragraph("${ai:plan_3_2_%d}" % i)
         elif body:
             doc.add_paragraph(body)
-    doc.add_paragraph("模板版本：declaration-v1 ｜ AI 生成段落以 ${ai:*} 标记，生成后不得残留占位符。")
+    doc.add_paragraph("模板版本：declaration-v1 ｜ AI 生成段落生成后不得残留占位符。")
     save(doc, "declaration/申报书模板-v1.docx")
 
 

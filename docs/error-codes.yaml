@@ -1,0 +1,41 @@
+# 错误码表（接口契约附件）
+# 单一事实来源；后端 ErrorCodes.java 与此文件同步维护。
+# 断言基线：按 code 断言（文案会微调）；retryable 由后端下发，前端不得自行推断。
+
+meta:
+  version: 1
+  fields: [code, http, source, message_source, retryable, display, action]
+
+codes:
+  # ---- 认证与权限 ----
+  - { code: AUTH_UNAUTHENTICATED, http: 401, source: requirement, message_source: proposal, retryable: false, display: toast, action: 跳转登录 }
+  - { code: AUTH_LOGIN_FAILED,    http: 401, source: architect,  message_source: proposal, retryable: true,  display: inline, action: 重新输入 }
+  - { code: AUTH_NO_PERMISSION,   http: 403, source: architect,  message_source: proposal, retryable: false, display: toast, action: 无 }
+  # ---- 文件 ----
+  - { code: FILE_FORMAT_UNSUPPORTED, http: 400, source: requirement, message_source: requirement, retryable: false, display: toast, action: 重新上传 }
+  - { code: FILE_SIZE_EXCEEDED,      http: 400, source: architect,  message_source: requirement_partial, retryable: false, display: toast, action: 重新上传 }
+  - { code: FILE_COUNT_EXCEEDED,     http: 400, source: requirement, message_source: requirement, retryable: false, display: toast, action: 先删除再上传, note: "{max} 仅用于阈值比较，不渲染进文案" }
+  - { code: FILE_EMPTY,              http: 400, source: architect,  message_source: proposal, retryable: false, display: toast, action: 选择文件 }
+  - { code: FILE_PARSE_FAILED,       http: 422, source: requirement, message_source: requirement, retryable: false, display: toast, action: 重新上传 }
+  - { code: FILE_NOT_FOUND,          http: 404, source: architect,  message_source: proposal, retryable: false, display: toast, action: 刷新列表 }
+  # ---- 流程与校验 ----
+  - { code: STAGE_PREREQ_UNMET,          http: 400, source: architect,  message_source: proposal, retryable: false, display: toast, action: 完成前置环节 }
+  - { code: SCREENING_NOT_FOR_INTERVIEW, http: 400, source: architect,  message_source: proposal, retryable: false, display: toast, action: 修改初筛结论 }
+  - { code: DIAGNOSIS_MISSING,           http: 400, source: architect,  message_source: proposal, retryable: false, display: toast, action: 去深度访谈, note: "detail.reason=NO_REPORT|LEVEL_UNKNOWN，前端按 message_by_reason 渲染" }
+  - { code: DIAGNOSIS_LEVEL_GTE_2,       http: 400, source: requirement, message_source: requirement, retryable: false, display: toast, action: 上传方案 }
+  - { code: CREDIT_CODE_REQUIRED,        http: 400, source: architect,  message_source: proposal, retryable: false, display: toast, action: 填写信用代码 }
+  - { code: DATE_RANGE_EXCEEDED,         http: 400, source: architect,  message_source: proposal, retryable: false, display: toast, action: 调整日期 }
+  - { code: AI_EXTRACT_INVALID,          http: 422, source: requirement, message_source: requirement, retryable: false, display: banner, action: 修正后重新上传, note: "识别字段错误：detail.errors 附清单" }
+  - { code: SCORING_FAILED,              http: 422, source: architect,  message_source: proposal, retryable: true, display: toast, action: 重试 }
+  # ---- AI / 任务 ----
+  - { code: AI_GEN_FAILED,        http: 502, source: architect, message_source: proposal, retryable: true, display: toast, action: 重试 }
+  - { code: AI_GEN_TIMEOUT,       http: 504, source: architect, message_source: proposal, retryable: true, display: toast, action: 重试 }
+  - { code: AI_OUTPUT_UNPARSABLE, http: 502, source: architect, message_source: proposal, retryable: true, display: toast, action: 重试 }
+  - { code: AI_SCOPE_UNSUPPORTED, http: 200, source: requirement, message_source: requirement, retryable: false, display: bubble, action: 按建议指令重试, note: "会话语义回复，不弹 toast" }
+  - { code: AI_QUEUE_FULL,        http: 429, source: architect, message_source: proposal, retryable: true, display: toast, action: 稍后再试 }
+  - { code: ASR_FAILED,           http: 422, source: architect, message_source: proposal, retryable: true, display: toast, action: 重试 }
+  - { code: TASK_NOT_FOUND,       http: 404, source: architect, message_source: proposal, retryable: false, display: silent, action: 返回环节页, note: "静默处理 + debug 日志" }
+  - { code: TASK_NOT_RETRYABLE,   http: 400, source: architect, message_source: proposal, retryable: false, display: toast, action: 无 }
+  - { code: TASK_RUNNING,         http: 409, source: architect, message_source: proposal, retryable: false, display: toast, action: 等待完成 }
+  - { code: INTERRUPTED_BY_RESTART, http: 0, source: architect, message_source: proposal, retryable: true, display: banner, action: 重试, note: "重启自愈标记，存于任务记录" }
+  - { code: INTERNAL_ERROR,       http: 500, source: architect, message_source: proposal, retryable: false, display: toast, action: 提供 request_id 联系管理员 }
