@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:sme_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  session:
+    jdbc:
+      initialize-schema: always
+
+app:
+  templates-dir: ../templates
+  storage-dir: ./target/test-uploads
+  ai:
+    provider: mock
