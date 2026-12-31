@@ -1,0 +1,42 @@
+# 模板清单与版本（manifest）
+# 修改任何文件后必须同步更新本文件，并重新运行生成脚本回归黄金样例。
+version: 2026-12-31
+generators:
+  docx: scripts/gen_docx.py      # 解释器：TENCENT_DOCX_PYTHON 或装有 python-docx 的 python
+  xlsx: scripts/gen_xlsx.py      # 解释器：python（openpyxl + pyyaml）
+rules: scoring/rules-v1.yaml      # 评分与方案映射的唯一事实来源
+files:
+  - path: screening/初筛调研表-v1.docx
+    kind: template
+    version: screening-v1
+    variables: []                 # 由客户经理手填，系统按 ☑/文本抽取
+  - path: interview/评测调研表-v1.xlsx
+    kind: template
+    version: rules-v1
+    columns: [指标编号, 一级指标, 题目, 选项, 选项分值, 勾选(√), 得分]
+    notes: 按表头名解析；勾选=√ 的行计分；B2=总分 D2=等级 F2=规则版本
+  - path: diagnosis/诊断报告模板-v1.docx
+    kind: template
+    version: diagnosis-v1
+    variables: [enterpriseName, creditCode, industry, surveyDate, totalScore, level, d1Score, d2Score, d3Score, d4Score, ruleVersion, generatedAt]
+    aiSections: [strengths, gaps, nextSteps, overview]
+  - path: solution/解决方案-已有ERP系统-v1.docx
+    kind: template
+    version: solution-v1
+    variables: [enterpriseName, diagnosisDate, totalScore, level]
+  - path: solution/解决方案-已有财务系统-v1.docx
+    kind: template
+    version: solution-v1
+    variables: [enterpriseName, diagnosisDate, totalScore, level]
+  - path: solution/解决方案-无系统-v1.docx
+    kind: template
+    version: solution-v1
+    variables: [enterpriseName, diagnosisDate, totalScore, level]
+  - path: declaration/申报书模板-v1.docx
+    kind: template
+    version: declaration-v1
+    variables: [enterpriseName, creditCode, industry, registeredAddress, employeeCount, contactName, contactPhone, surveyDate]
+    aiSections: [companyProfile, digitalBefore, digitalBuild, benefits, evidence_3_1_1, evidence_3_1_2, evidence_3_1_3, plan_3_2_1, plan_3_2_2, plan_3_2_3, plan_3_2_4, plan_3_2_5, plan_3_2_6, plan_3_2_7, effectiveness, scenarios]
+  - path: samples/
+    kind: sample
+    note: 样例 A/B/C（初筛 docx + 评测 xlsx），期望值见 samples/expected-results.md

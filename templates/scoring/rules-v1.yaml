@@ -1,0 +1,58 @@
+# 演示版数字化水平评分规则（本文件为唯一事实来源）
+# 注意：这是为练手项目自拟的演示规则，不声称等同工信部官方评测指标。
+# 修改规则必须：更新本文件 → 更新 templates/README.md → 重新生成评测表 → 回归黄金样例。
+version: rules-v1
+
+levels:
+  - { name: 一级, min: 0, max: 44 }
+  - { name: 二级, min: 45, max: 59 }
+  - { name: 三级, min: 60, max: 79 }
+  - { name: 四级, min: 80, max: 100 }
+# 未生成报告或存在缺失必答题时：等级 = 无等级
+
+dimensions:
+  - code: D1
+    name: 数字化基础
+    fullScore: 20
+    questions:
+      - { code: D1-1, topic: 厂区网络覆盖情况,   options: [ { label: 未覆盖, score: 0 }, { label: 部分覆盖, score: 2 }, { label: 全覆盖, score: 5 } ] }
+      - { code: D1-2, topic: 生产设备数字化率,   options: [ { label: 低于30%, score: 0 }, { label: 30%-60%, score: 2 }, { label: 高于60%, score: 5 } ] }
+      - { code: D1-3, topic: 信息安全基础措施,   options: [ { label: 无, score: 0 }, { label: 部分具备, score: 2 }, { label: 完备, score: 5 } ] }
+      - { code: D1-4, topic: 专职IT/信息化人员,  options: [ { label: 无, score: 0 }, { label: 兼职, score: 2 }, { label: 专职, score: 5 } ] }
+  - code: D2
+    name: 经营管理数字化
+    fullScore: 25
+    questions:
+      - { code: D2-1, topic: 财务管理系统使用,   options: [ { label: 无, score: 0 }, { label: 单点使用, score: 2 }, { label: 与业务打通, score: 5 } ] }
+      - { code: D2-2, topic: 办公协同（OA/IM）,  options: [ { label: 无, score: 0 }, { label: 部分使用, score: 2 }, { label: 全面使用, score: 5 } ] }
+      - { code: D2-3, topic: 进销存/ERP覆盖,     options: [ { label: 无, score: 0 }, { label: 部分覆盖, score: 2 }, { label: 全流程, score: 5 } ] }
+      - { code: D2-4, topic: 客户管理（CRM）,    options: [ { label: 无, score: 0 }, { label: 简单台账, score: 2 }, { label: 系统化, score: 5 } ] }
+      - { code: D2-5, topic: 电商与线上营销,     options: [ { label: 无, score: 0 }, { label: 初步尝试, score: 2 }, { label: 成熟运营, score: 5 } ] }
+  - code: D3
+    name: 生产制造数字化
+    fullScore: 35
+    questions:
+      - { code: D3-1, topic: 生产设备联网率,     options: [ { label: 低于20%, score: 0 }, { label: 20%-50%, score: 3 }, { label: 高于50%, score: 7 } ] }
+      - { code: D3-2, topic: 生产管理系统（MES）, options: [ { label: 无, score: 0 }, { label: 单点使用, score: 3 }, { label: 与设备联动, score: 7 } ] }
+      - { code: D3-3, topic: 仓储管理（WMS/条码）, options: [ { label: 人工台账, score: 0 }, { label: 单点系统, score: 3 }, { label: 与生产打通, score: 7 } ] }
+      - { code: D3-4, topic: 质量管理数字化,     options: [ { label: 纸质记录, score: 0 }, { label: 单点记录, score: 3 }, { label: 全过程追溯, score: 7 } ] }
+      - { code: D3-5, topic: 生产数据看板与分析, options: [ { label: 无, score: 0 }, { label: 手工报表, score: 3 }, { label: 实时看板, score: 7 } ] }
+  - code: D4
+    name: 数据集成与安全
+    fullScore: 20
+    questions:
+      - { code: D4-1, topic: 系统间数据集成,     options: [ { label: 孤岛, score: 0 }, { label: 部分集成, score: 2 }, { label: 主数据打通, score: 5 } ] }
+      - { code: D4-2, topic: 数据备份机制,       options: [ { label: 无, score: 0 }, { label: 手工备份, score: 2 }, { label: 自动定期, score: 5 } ] }
+      - { code: D4-3, topic: 网络安全防护,       options: [ { label: 无, score: 0 }, { label: 基础防护, score: 2 }, { label: 较完善, score: 5 } ] }
+      - { code: D4-4, topic: 数据分析应用,       options: [ { label: 无, score: 0 }, { label: 简单统计, score: 2 }, { label: 支撑决策, score: 5 } ] }
+
+solution:
+  checkboxes:
+    - { key: ERP,     label: 已有ERP系统 }
+    - { key: FINANCE, label: 已有财务系统 }
+    - { key: NONE,    label: 无系统 }
+  precedence: [ERP, FINANCE, NONE]   # 多选时按此顺序取第一个命中（两者都有 → 已有ERP系统）
+  templates:
+    ERP:     solution/解决方案-已有ERP系统-v1.docx
+    FINANCE: solution/解决方案-已有财务系统-v1.docx
+    NONE:    solution/解决方案-无系统-v1.docx
