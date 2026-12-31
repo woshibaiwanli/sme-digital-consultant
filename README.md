@@ -1,60 +1,92 @@
-# 中小企业数字化转型咨询助手（练习项目）
+# 中小企业数字化转型咨询助手（演示）
 
-面向中小企业智改数转场景的内部 AI 咨询工具（需求原型）：覆盖「初筛 → 深度访谈/诊断 → 解决方案 → 申报书」主流程，并提供数据看板与 AI 助手（诊断报告修改、语音转文字）。
+面向中小企业智改数转场景的 AI 咨询工具（需求原型）：覆盖「初筛 → 深度访谈/诊断 → 解决方案 → 申报书」主流程，并提供数据看板与 AI 助手（诊断报告修改、语音转文字）。
 
-> **项目定位**：个人 Java 全栈练手项目；不投入真实业务使用，但按“可上线”的工程标准规划、实现与验收。演示数据全部自拟。
+> **项目定位**：个人 Java 全栈练手项目；不投入真实业务使用，但按“可上线”的工程标准实现与验收。演示数据全部自拟。
 >
-> **当前状态：M0 已完成（环境验证 / 模板 / 评分规则 / 样例 / ADR / 仓库骨架）**；业务代码尚未编写，下一步 M1 后端底座。
+> **当前状态：M1–M8 全部实现并完成端到端验证**（12 个后端用例全绿 + 18 步 E2E 全链路 + 看板口径断言）。
 
-## 先看什么
+## 技术栈
 
-- **项目规划（v2.0 全文修订版）**：[`docs/00-项目规划.md`](docs/00-项目规划.md)
-  - 第 0 章：Java 可行性结论、对旧规划的修正、本机与 GitHub 连接器实检结果
-  - 第 1–2 章：目标范围、Java 技术方案与选型（含被否决备选）
-  - 第 3–5 章：目录结构、M0–M8 里程碑、WBS 任务清单
-  - 第 6–8 章：假设/待确认项、风险、验收标准
-  - 第 9 章：单人 Git/GitHub 工作流（含连接器能力边界）
-- 需求原文说明：[`docs/requirements/README.md`](docs/requirements/README.md)（原文不入库）
-- 架构决策记录目录：`docs/adr/`（M0 起补充 ADR-0001）
+| 层 | 选型 |
+| --- | --- |
+| 后端 | Java 21 + Spring Boot 4.1.4 + Spring Security 7（会话 + CSRF）+ Spring JDBC `JdbcClient` + Flyway + MySQL 8 |
+| AI | 自研 `LlmGateway` / `AsrGateway`（OpenAI 兼容协议；默认 Mock，可离线开发/演示/跑 CI） |
+| 文档 | Apache POI（docx 模板渲染、docx 读取、xlsx 评测表解析） |
+| 异步任务 | `ai_task` 表 + 进程内 Worker（有界并发默认 2，重启自愈 `INTERRUPTED_BY_RESTART`，幂等 + 可重试） |
+| 前端 | Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + docx-preview |
+| 部署 | Docker Compose（mysql/backend/web）+ Nginx 同源反代 + GitHub Actions CI |
+| 测试 | JUnit 5：评分引擎回归 + 黄金样例文件回归 + H2 全上下文冒烟（12 个用例） |
 
-## 已定决策
+## 业务闭环（已端到端验证）
 
-- **D1 = A**：全新从零实现，不读取、不借鉴、不对比当前目录下任何其他项目。
-- **D7 = GitHub**：账号 `woshibaiwanli`；仓库 **`woshibaiwanli/sme-digital-consultant`（Public，已创建并推送）**：https://github.com/woshibaiwanli/sme-digital-consultant
-- **后端**：Java 21 LTS + Spring Boot 4.1.x（Spring MVC + Spring Security 7 会话/CSRF + Spring JDBC `JdbcClient` + Flyway + Spring AI 2.0.x + Apache POI/poi-tl）。
-- **前端**：Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + docx-preview。
-- **数据库/部署**：MySQL 8；Docker Compose + Nginx；GitHub Actions CI。
-
-## 当前已完成（2026-12-31）
-
-- [x] 项目目录 `sme-digital-consultant/`
-- [x] 本地 Git 仓库重建为干净历史；规划 v2.0 全文重写并提交
-- [x] T1–T8 按默认确认；仓库可见性 Public（作品集）；Docker Desktop 实测可用
-- [x] 公开仓库已创建并完成首次推送：https://github.com/woshibaiwanli/sme-digital-consultant
-- [x] GitHub 上建立 M0–M8 Milestones、7 个标签、M0 Issues（#1–#4）
-- [x] 脱敏复查通过（公司/地域/需求原文 0 命中）并附 MIT 许可
-- [x] M0：环境验证（#1）、模板/评分规则/样例（#2，黄金样例自检通过：A=32 一级 / B=49 二级 / C=65 三级）、ADR-0001（#3）、仓库骨架（#4）
-- [ ] M1：后端底座与身份权限（下一步）
-
-## 规划中的目录结构（M1 起逐步落地）
-
-```text
-sme-digital-consultant/
-├── docs/                 # 规划、口径说明、ADR、API、运维手册、演示脚本
-├── backend/              # Spring Boot 4.1 + Java 21（Maven 单模块）
-├── frontend/             # Vue 3 + TypeScript + Vite
-├── templates/            # 5 类文档模板、评分规则、虚构企业样例（版本化）
-├── deploy/               # Docker Compose、Nginx、备份脚本
-├── scripts/              # 初始化、数据重置、对账脚本
-├── .github/workflows/    # CI（首次推送后启用）
-└── README.md
+```
+初筛上传(docx) → AI 抽取 10+ 字段(可人工修正) → 初筛结论分支
+  → 深度访谈：评测表(xlsx)解析 → 确定性评分(rules-v1) → 诊断报告 docx
+  → 解决方案：准入 gate(诊断<二级) + 勾选映射 3 模板 / 上传
+  → 申报书：信用代码(回写主档) + 系统字段填充 + AI 章节 + 附件≤5
+  → 数据看板：漏斗(留存率分母=约深度访谈) / 等级分布 / 趋势 / 周期分布
 ```
 
-## 本机环境准备（M0）
+- 状态由环节文件“当前有效版本”**倒序派生**（SQL 视图唯一实现），删除文件自动回退。
+- 算分、状态、看板口径、方案准入全部为**确定性代码**；AI 只做抽取与文本生成。
+- 口径详见 [`docs/01-看板口径说明.md`](docs/01-看板口径说明.md)；错误码契约见 [`docs/error-codes.yaml`](docs/error-codes.yaml)。
 
-- 当前默认 `java` 是 1.8；JDK 21 位于 `D:/Java/jdk21`（21.0.7 LTS），M0 需把项目 `JAVA_HOME` 切到它。
-- 已有：Maven 3.9.4、Node 22.23.4 / npm 10.9.9、MySQL 8.0.43、**Docker Desktop（实测 29.10.2，守护进程运行中）**。
-- SSH 密钥已生成（`~/.ssh/id_ed25519`），公钥待添加到 GitHub；远程 `origin` 已配置。
+## 快速开始
+
+```bash
+# 方式一：本地开发（需本机 MySQL 8，先建库 sme_consultant）
+cd backend && mvn spring-boot:run            # 默认连 localhost:3306
+cd frontend && npm install && npm run dev    # http://localhost:5173
+
+# 方式二：无 MySQL 的离线演示（H2 内存库 + Mock AI）
+cd backend && mvn spring-boot:run -Pdemo \
+  -Dspring-boot.run.arguments="--server.port=18080 \
+  --spring.datasource.url=jdbc:h2:mem:sme;MODE=MySQL;DATABASE_TO_LOWER=TRUE \
+  --spring.datasource.username=sa --spring.datasource.password="
+
+# 方式三：Docker Compose 一键起（mysql + backend + web）
+cd deploy && cp ../backend/.env.example .env && docker compose up -d --build
+# 访问 http://localhost:8081
+
+# 端到端演示脚本（真实 HTTP 跑通四步流程 + 看板断言）
+cd backend && bash ../scripts/e2e-demo.sh
+```
+
+演示账号（首次启动自动创建）：`admin/admin123 · wangmgr/wang123 · lisol/li123 · zhangpm/zhang123`。
+
+## 仓库结构
+
+```
+backend/    Spring Boot 后端（web → service → repo 分层；doc/ 评分与文档处理；ai/ 网关；task/ Worker）
+frontend/   Vue3 + TS 前端（api / stores / router / views / components）
+templates/  5 类演示模板 + scoring/rules-v1.yaml（唯一事实来源）+ 3 家虚构企业样例
+deploy/     docker-compose.yml + nginx 配置
+docs/       规划 / ADR / 看板口径 / 错误码契约 / 运维 runbook
+scripts/    模板生成 / 环境切换 / E2E 演示脚本
+```
+
+## 质量与验证
+
+- `mvn test`：12 个用例全绿——黄金样例 A=32 一级 / B=49 二级 / C=65 三级、模板渲染无残留占位符、
+  H2 全上下文冒烟（登录/CSRF/403/状态推导/看板漏斗）。
+- `scripts/e2e-demo.sh`：真实 HTTP 全链路 18 步（初筛→诊断→方案→申报书→DECLARED→看板口径断言）。
+- GitHub Actions：后端 `mvn verify`、前端 `npm run build`。
+
+## 文档索引
+
+- 项目规划（v2.0）：[`docs/00-项目规划.md`](docs/00-项目规划.md)
+- 看板口径说明：[`docs/01-看板口径说明.md`](docs/01-看板口径说明.md)
+- 错误码契约：[`docs/error-codes.yaml`](docs/error-codes.yaml)
+- 运维手册（部署/备份/降级验证）：[`docs/runbooks/deploy.md`](docs/runbooks/deploy.md)
+- ADR：[`docs/adr/0001-stack-baseline.md`](docs/adr/0001-stack-baseline.md)
+- 需求原型说明（原文不入库）：[`docs/requirements/README.md`](docs/requirements/README.md)
+
+## 已知边界（演示项目）
+
+- AI/ASR 默认 Mock（`AI_PROVIDER=openai` 可切真实 OpenAI 兼容网关）。
+- 权限仅角色级（管理员方法级校验），未做数据行级隔离；单实例部署；无 SSE（前端轮询）。
+- `.doc/.ppt` 旧格式仅作为申报书附件存储，不做解析。
 
 ## 许可
 
