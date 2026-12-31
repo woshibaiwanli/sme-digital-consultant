@@ -149,9 +149,11 @@ public class InterviewService {
         tasks.setProgress(task.id(), 55, llm.isMock() ? "生成 AI 段落（演示模型）" : "生成 AI 段落");
         StringBuilder prompt = new StringBuilder("TASK=report\n");
         vars.forEach((k, v) -> prompt.append(k).append(": ").append(v).append('\n'));
-        String json = llm.completeJson("generate",
-                "你是诊断报告写作助手，输出 JSON：ai:strengths/ai:gaps/ai:nextSteps/ai:overview。只使用给定事实。",
-                prompt.toString());
+        String system = """
+                你是诊断报告写作助手。只输出一个 JSON 对象，不要输出任何其他文字或 markdown 代码块，格式：
+                {"ai:strengths":"优势亮点段落(80-150字)","ai:gaps":"主要短板段落(80-150字)","ai:nextSteps":"改进方向建议段落(80-150字)","ai:overview":"总体评估段落(80-150字)"}
+                规则：四个键都必须给出；只使用输入"键: 值"中给出的事实（企业名称、行业、总分、等级、各维度得分、数字化阶段、现有系统），禁止编造输入中没有的数字、日期或名称。""";
+        String json = llm.completeJson("generate", system, prompt.toString());
         JsonNode node = parseOrThrow(json);
         for (String key : List.of("ai:strengths", "ai:gaps", "ai:nextSteps", "ai:overview")) {
             String v = node.path(key).asText("");

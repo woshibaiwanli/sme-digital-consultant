@@ -120,11 +120,13 @@ public class DeclarationService {
         tasks.setProgress(task.id(), 50, llm.isMock() ? "生成 AI 章节（演示模型）" : "生成 AI 章节");
         StringBuilder prompt = new StringBuilder("TASK=declaration\n");
         vars.forEach((k, v) -> prompt.append(k).append(": ").append(v).append('\n'));
-        String json = llm.completeJson("generate",
-                "你是申报书写作助手，输出 JSON：ai:companyProfile/ai:digitalBefore/ai:digitalBuild/ai:benefits/"
-                        + "ai:effectiveness/ai:scenarios/ai:evidence_3_1_1..3/ai:plan_3_2_1..7。"
-                        + "只使用给定事实，行业用变量值，不得写死具体行业。",
-                prompt.toString());
+        String system = """
+                你是申报书写作助手。只输出一个 JSON 对象，不要输出任何其他文字或 markdown 代码块，键固定为：
+                ai:companyProfile, ai:digitalBefore, ai:digitalBuild, ai:benefits, ai:effectiveness, ai:scenarios,
+                ai:evidence_3_1_1, ai:evidence_3_1_2, ai:evidence_3_1_3,
+                ai:plan_3_2_1, ai:plan_3_2_2, ai:plan_3_2_3, ai:plan_3_2_4, ai:plan_3_2_5, ai:plan_3_2_6, ai:plan_3_2_7
+                全部 16 个键都必须给出字符串值；每段 60–200 字。规则：只使用输入"键: 值"中给出的事实；行业写法用输入中的 industry 值，不得写死任何具体行业；禁止编造输入中没有的金额、日期、企业名或信用代码。""";
+        String json = llm.completeJson("generate", system, prompt.toString());
         JsonNode node;
         try {
             node = om.readTree(json);

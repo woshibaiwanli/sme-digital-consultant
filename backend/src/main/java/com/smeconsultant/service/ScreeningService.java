@@ -104,7 +104,11 @@ public class ScreeningService {
         });
         prompt.append("数字化基础简述: ").append(digitalBase).append('\n');
         tasks.setProgress(task.id(), 60, llm.isMock() ? "AI 抽取（演示模型）" : "AI 抽取");
-        String json = llm.completeJson("extract", "你是文档字段抽取助手，按输入行输出 JSON 字段。", prompt.toString());
+        String system = """
+                你是初筛调研表字段抽取助手。输入是"标签: 值"行。只输出一个 JSON 对象，不要输出任何其他文字或 markdown 代码块，格式：
+                {"fields":{"name":"企业名称","address":"注册地址","employees":"员工人数","yearOutput":"年产值区间","industry":"行业类型","surveyDate":"调研日期(yyyy-MM-dd)","contact":"客户联系人","digitalStage":"数字化阶段","willingness":"改造意愿度","systems":"现有数字化系统","priority":"优先级","conclusion":"初筛结论(约深度访谈|暂不跟进)","remark":"备注","digitalBase":"数字化基础简述"}}
+                规则：只收录输入中存在且非空的标签；缺失的键不要出现在输出里；值原样保留，不要推断编造。""";
+        String json = llm.completeJson("extract", system, prompt.toString());
         JsonNode node;
         try {
             node = om.readTree(json);

@@ -209,8 +209,13 @@ public class AssistantService {
                 .findFirst().orElse("");
         String instruction = findInstruction(convId, userMsgId);
         tasks.setProgress(task.id(), 55, llm.isMock() ? "AI 修改（演示模型）" : "AI 修改");
-        String json = llm.completeJson("optimize",
-                "你是报告修改助手，输出 JSON {op, content}，op ∈ append_summary|rewrite|append_note。",
+        String system = """
+                你是报告修改助手。只输出一个 JSON 对象，不要输出任何其他文字或 markdown 代码块，格式：
+                {"op":"append_summary|rewrite|append_note","content":"生成的文本"}
+                规则：指令含"总结/摘要"→ op=append_summary；含"润色/改写/扩写/优化"→ op=rewrite；
+                含"排版/格式"→ op=append_note。op=rewrite 时 content 为 originalText 润色后的完整段落（保留原意）；
+                其余 op 时 content 为要追加的新段落。只基于 originalText 与指令，不得引入外部事实。""";
+        String json = llm.completeJson("optimize", system,
                 "TASK=optimize\ninstruction: " + instruction + "\noriginalText: " + original + "\n");
         JsonNode node;
         try {

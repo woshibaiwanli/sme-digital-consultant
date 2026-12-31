@@ -34,7 +34,7 @@ class GoldenSampleTest {
     static void setup() {
         templates = Paths.get("..", "templates").toAbsolutePath().normalize();
         rules = new ScoringRules(new AppProperties(templates.toString(), "./target/uploads",
-                new AppProperties.Ai("mock", "", "", "", "", 60),
+                new AppProperties.Ai("mock", "", "", "", "", "", 60),
                 new AppProperties.Task(2, 1000)));
         parser = new XlsxSurveyParser();
         engine = new ScoringEngine(rules);

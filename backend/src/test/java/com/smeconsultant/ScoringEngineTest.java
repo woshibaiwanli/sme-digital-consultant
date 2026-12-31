@@ -27,7 +27,7 @@ class ScoringEngineTest {
     static void setup() {
         String dir = Paths.get("..", "templates").toString();
         rules = new ScoringRules(new AppProperties(dir, "./target/uploads",
-                new AppProperties.Ai("mock", "", "", "", "", 60),
+                new AppProperties.Ai("mock", "", "", "", "", "", 60),
                 new AppProperties.Task(2, 1000)));
         engine = new ScoringEngine(rules);
     }

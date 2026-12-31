@@ -17,6 +17,6 @@ public class GatewayConfig {
 
     @Bean
     public AsrGateway asrGateway(AppProperties props) {
-        return props.ai().openai() ? new OpenAiAsrGateway(props) : new MockAsrGateway();
+        return props.ai().asrOpenai() ? new OpenAiAsrGateway(props) : new MockAsrGateway();
     }
 }

@@ -23,7 +23,7 @@ import java.util.Map;
 @Service
 public class GenSupport {
 
-    public static final String PROMPT_VERSION = "prompts-v1";
+    public static final String PROMPT_VERSION = "prompts-v2";
 
     private final com.smeconsultant.config.AppProperties props;
     private final AiRepo aiRepo;
