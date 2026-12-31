@@ -213,7 +213,7 @@ class AgentKnowledgeFlowTest {
         RunSeed seed = newRun("测试企业-智造现在进度到哪了？再看下整体漏斗数据。", 5);
         scripted.reset(
                 action("查企业进度", "enterprise_lookup", "{\"name\":\"测试企业-智造\"}"),
-                action("查看板漏斗", "funnel_stats", "{}"),
+                action("查看板漏斗", "dashboard_stats", "{}"),
                 finalJson("汇总回答", "该企业当前处于待初筛阶段，整体漏斗已为你查询。")
         );
         agentRunService.execute(seed.runId(), null);
@@ -292,5 +292,27 @@ class AgentKnowledgeFlowTest {
         assertEquals(2, errorSteps);
         String msg = aiRepo.findMessage(seed.placeholderId()).orElseThrow().content();
         assertTrue(msg.startsWith("推理失败"), msg);
+    }
+
+    @Test
+    void reactLoop_duplicateIdenticalToolCall_isBlockedAndRunFinishes() {
+        RunSeed seed = newRun("重复调用同一工具", 6);
+        scripted.reset(
+                action("第一次查询", "kb_search", "{\"query\":\"设备联网\"}"),
+                action("重复查询", "kb_search", "{\"query\":\"设备联网\"}"),
+                finalJson("直接收尾", "已根据知识库给出回答。")
+        );
+        agentRunService.execute(seed.runId(), null);
+
+        assertEquals("SUCCEEDED", agentRepo.findRun(seed.runId()).orElseThrow().status());
+        List<AgentStepRow> obs = agentRepo.listSteps(seed.runId()).stream()
+                .filter(s -> "OBSERVATION".equals(s.type())).toList();
+        assertEquals(2, obs.size());
+        assertTrue(Boolean.TRUE.equals(obs.get(0).success()));
+        assertFalse(Boolean.TRUE.equals(obs.get(1).success()));
+        assertTrue(obs.get(1).observation().contains("请勿重复调用"), obs.get(1).observation());
+        // 最终回答仍写回占位消息
+        assertEquals("已根据知识库给出回答。",
+                aiRepo.findMessage(seed.placeholderId()).orElseThrow().content());
     }
 }
