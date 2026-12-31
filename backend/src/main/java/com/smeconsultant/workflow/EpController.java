@@ -1,14 +1,14 @@
-package com.smeconsultant.web;
+package com.smeconsultant.workflow;
 
 import com.smeconsultant.repo.CoreRepo;
 import com.smeconsultant.repo.TaskRepo;
 import com.smeconsultant.repo.Rows.TaskRow;
-import com.smeconsultant.service.DeclarationService;
-import com.smeconsultant.service.FileService;
-import com.smeconsultant.service.InterviewService;
-import com.smeconsultant.service.ScreeningService;
-import com.smeconsultant.service.SolutionService;
-import com.smeconsultant.service.TaskService;
+import com.smeconsultant.workflow.DeclarationService;
+import com.smeconsultant.workflow.FileService;
+import com.smeconsultant.workflow.InterviewService;
+import com.smeconsultant.workflow.ScreeningService;
+import com.smeconsultant.workflow.SolutionService;
+import com.smeconsultant.workflow.TaskService;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -44,11 +44,12 @@ public class EpController {
     private final TaskRepo tasks;
     private final TaskService taskService;
     private final CoreRepo core;
+    private final DetailService detail;
 
     public EpController(ScreeningService screening, InterviewService interview,
                         SolutionService solution, DeclarationService declaration,
                         FileService fileService, TaskRepo tasks, TaskService taskService,
-                        CoreRepo core) {
+                        CoreRepo core, DetailService detail) {
         this.screening = screening;
         this.interview = interview;
         this.solution = solution;
@@ -57,6 +58,43 @@ public class EpController {
         this.tasks = tasks;
         this.taskService = taskService;
         this.core = core;
+        this.detail = detail;
+    }
+
+    // ---- 我的企业（企业-项目）：列表 / 新建 / 详情 ----
+    @GetMapping("/api/enterprise-projects")
+    public Map<String, Object> listEps(@RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String policyType,
+                                       @RequestParam(required = false) String q,
+                                       @RequestParam(defaultValue = "0") int page,
+                                       @RequestParam(defaultValue = "20") int size) {
+        return detail.list(status, policyType, q, page, size);
+    }
+
+    public record EpCreateBody(String enterpriseName, Long enterpriseId, Long policyProjectId) {}
+
+    @PostMapping("/api/enterprise-projects")
+    public Map<String, Object> createEp(@RequestBody EpCreateBody body, Authentication auth) {
+        Long uid = userId(auth);
+        long entId;
+        if (body.enterpriseId() != null) {
+            entId = body.enterpriseId();
+        } else {
+            if (body.enterpriseName() == null || body.enterpriseName().isBlank()) {
+                throw new com.smeconsultant.common.BizException(
+                        com.smeconsultant.common.ErrorCodes.INTERNAL_ERROR, "企业名称不能为空");
+            }
+            final Long fuid = uid;
+            entId = core.findEnterpriseByName(body.enterpriseName().trim())
+                    .orElseGet(() -> core.insertEnterprise(body.enterpriseName().trim(), null, null, fuid));
+        }
+        long id = core.insertEp(entId, body.policyProjectId(), null, uid);
+        return Map.of("id", id);
+    }
+
+    @GetMapping("/api/enterprise-projects/{id}")
+    public Map<String, Object> epDetail(@PathVariable long id) {
+        return detail.detail(id);
     }
 
     // ---- 初筛 ----
@@ -76,7 +114,7 @@ public class EpController {
     public Map<String, Object> applyScreening(@PathVariable long id,
                                               @RequestBody ScreeningFields body,
                                               Authentication auth) throws Exception {
-        screening.applyFields(id, com.smeconsultant.service.GenSupport.Jsons.read(
+        screening.applyFields(id, com.smeconsultant.workflow.GenSupport.Jsons.read(
                         new tools.jackson.databind.ObjectMapper().writeValueAsString(body)),
                 userId(auth));
         return Map.of("ok", true);

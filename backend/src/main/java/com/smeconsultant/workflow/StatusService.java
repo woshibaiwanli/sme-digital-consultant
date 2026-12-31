@@ -1,4 +1,4 @@
-package com.smeconsultant.service;
+package com.smeconsultant.workflow;
 
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;

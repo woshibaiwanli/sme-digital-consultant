@@ -1,4 +1,4 @@
-package com.smeconsultant.service;
+package com.smeconsultant.infra;
 
 import com.smeconsultant.config.AppProperties;
 import org.springframework.stereotype.Service;
@@ -29,8 +29,7 @@ public class StorageService {
     /** 保存上传文件，返回相对 root 的 storage key。 */
     public String save(Long epId, String scope, MultipartFile file) {
         String safeName = sanitize(file.getOriginalFilename());
-        String dir = epId == null ? "assistant/" + scope
-                : "ep" + epId + "/" + scope;
+        String dir = (epId == null ? "" : "ep" + epId + "/") + scope;
         String dateDir = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String key = dir + "/" + dateDir + "/" + UUID.randomUUID().toString().replace("-", "").substring(0, 8)
                 + "_" + safeName;
@@ -52,7 +51,7 @@ public class StorageService {
     /** 由后端生成的文件落盘。 */
     public String saveBytes(Long epId, String scope, String fileName, byte[] bytes) {
         String safeName = sanitize(fileName);
-        String dir = epId == null ? "assistant/" + scope : "ep" + epId + "/" + scope;
+        String dir = (epId == null ? "" : "ep" + epId + "/") + scope;
         String dateDir = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String key = dir + "/" + dateDir + "/" + UUID.randomUUID().toString().replace("-", "").substring(0, 8)
                 + "_" + safeName;

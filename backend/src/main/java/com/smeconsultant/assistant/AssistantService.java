@@ -1,12 +1,18 @@
-package com.smeconsultant.service;
+package com.smeconsultant.assistant;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import com.smeconsultant.ai.AsrGateway;
-import com.smeconsultant.ai.LlmGateway;
+import com.smeconsultant.llm.AsrClient;
+import com.smeconsultant.llm.LlmClient;
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;
+import com.smeconsultant.agent.AgentRunService;
+import com.smeconsultant.infra.StorageService;
 import com.smeconsultant.repo.AiRepo;
+import com.smeconsultant.workflow.FileService;
+import com.smeconsultant.workflow.GenSupport;
+import com.smeconsultant.workflow.ScreeningService;
+import com.smeconsultant.workflow.TaskService;
 import com.smeconsultant.repo.Rows.ConversationRow;
 import com.smeconsultant.repo.Rows.MessageRow;
 import com.smeconsultant.repo.Rows.TaskRow;
@@ -28,8 +34,13 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * AI 助手：会话持久化（仅创建人可见，互看 403）+ 诊断报告多轮修改 + 语音转文字。
- * 提交后可离开、进度可见、回来有结果（任务失败原因持久化可回看）。
+ * 智能体助手：会话持久化（仅创建人可见，互看 403）+ 三类能力路由：
+ * <ul>
+ *   <li>上传报告 + 润色/改写/扩写/总结/排版指令 → 报告修改任务（REPORT_OPTIMIZE）；</li>
+ *   <li>其他提问 → ReAct 智能体（AGENT_RUN，可调用知识库/企业查询/看板统计工具，步骤落库可回看）；</li>
+ *   <li>上传音频 → 语音转写任务（ASR_TRANSCRIBE）。</li>
+ * </ul>
+ * 全部异步执行：提交后可离开、进度可见、失败可重试（状态落库 ai_task / agent_run）。
  */
 @Service
 public class AssistantService {
@@ -41,13 +52,14 @@ public class AssistantService {
     private final TaskService taskService;
     private final FileService fileService;
     private final StorageService storage;
-    private final LlmGateway llm;
-    private final AsrGateway asr;
+    private final LlmClient llm;
+    private final AsrClient asr;
+    private final AgentRunService agentRunService;
     private final ObjectMapper om = new ObjectMapper();
 
     public AssistantService(AiRepo aiRepo, TaskRepo tasks, TaskService taskService,
                             FileService fileService, StorageService storage,
-                            LlmGateway llm, AsrGateway asr) {
+                            LlmClient llm, AsrClient asr, AgentRunService agentRunService) {
         this.aiRepo = aiRepo;
         this.tasks = tasks;
         this.taskService = taskService;
@@ -55,6 +67,7 @@ public class AssistantService {
         this.storage = storage;
         this.llm = llm;
         this.asr = asr;
+        this.agentRunService = agentRunService;
     }
 
     // ---- 会话 ----
@@ -89,6 +102,7 @@ public class AssistantService {
                 tasks.find(m.taskId()).ifPresent(task -> {
                     Map<String, Object> t = new LinkedHashMap<>();
                     t.put("id", task.id());
+                    t.put("taskType", task.taskType());
                     t.put("status", task.status());
                     t.put("progress", task.progress());
                     t.put("stage", task.stage());
@@ -128,11 +142,8 @@ public class AssistantService {
             return resp;
         }
         boolean hasSource = sourceFileId != null || lastFileKey(convId) != null;
-        if (!hasSource) {
-            resp.put("unsupported", true);
-            resp.put("replyId", aiRepo.insertMessage(convId, "ASSISTANT",
-                    "请先上传报告文件（doc/docx）或选择企业已有报告，再发送优化指令。", null, null));
-        } else if (SUPPORTED.matcher(text).find()) {
+        if (hasSource && SUPPORTED.matcher(text).find()) {
+            // 路径一：报告修改（上传了报告文件 + 明确的改写指令）
             String hash = ScreeningService.sha256((convId + "|" + text + "|" + sourceFileId)
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8));
             long taskId = taskService.create("REPORT_OPTIMIZE", null, null, hash, userId);
@@ -143,10 +154,16 @@ public class AssistantService {
             resp.put("taskId", taskId);
             resp.put("replyId", replyId);
         } else {
-            // 指令不支持：会话语义回复（HTTP 200，渲染为气泡而非 toast）
-            resp.put("unsupported", true);
-            resp.put("replyId", aiRepo.insertMessage(convId, "ASSISTANT",
-                    "该指令超出当前支持范围，可尝试：润色、改写、扩写、总结、排版。", null, null));
+            // 路径二：ReAct 智能体（可调用 kb_search / enterprise_lookup / funnel_stats 工具）
+            long replyId = aiRepo.insertMessage(convId, "ASSISTANT", "正在推理…（智能体运行中）", null, null);
+            long runId = agentRunService.startRun(convId, userId, text, replyId);
+            long taskId = taskService.create("AGENT_RUN", null, null, null, userId);
+            tasks.updateBizRef(taskId, String.valueOf(runId));
+            aiRepo.updateMessageTask(replyId, taskId);
+            resp.put("replyId", replyId);
+            resp.put("taskId", taskId);
+            resp.put("agentRunId", runId);
+            resp.put("mode", "agent");
         }
         return resp;
     }

@@ -1,4 +1,4 @@
-package com.smeconsultant.doc;
+package com.smeconsultant.infra.doc;
 
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;

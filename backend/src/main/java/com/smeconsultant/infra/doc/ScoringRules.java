@@ -1,4 +1,4 @@
-package com.smeconsultant.doc;
+package com.smeconsultant.infra.doc;
 
 import com.smeconsultant.config.AppProperties;
 import org.springframework.stereotype.Component;

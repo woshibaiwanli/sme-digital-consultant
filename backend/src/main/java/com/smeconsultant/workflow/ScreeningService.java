@@ -1,11 +1,11 @@
-package com.smeconsultant.service;
+package com.smeconsultant.workflow;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import com.smeconsultant.ai.LlmGateway;
+import com.smeconsultant.llm.LlmClient;
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;
-import com.smeconsultant.doc.DocxReader;
+import com.smeconsultant.infra.doc.DocxReader;
 import com.smeconsultant.repo.AiRepo;
 import com.smeconsultant.repo.CoreRepo;
 import com.smeconsultant.repo.FileRepo;
@@ -46,11 +46,11 @@ public class ScreeningService {
     private final TaskService taskService;
     private final CoreRepo core;
     private final AiRepo aiRepo;
-    private final LlmGateway llm;
+    private final LlmClient llm;
     private final ObjectMapper om = new ObjectMapper();
 
     public ScreeningService(FileRepo files, FileService fileService, TaskRepo tasks,
-                            TaskService taskService, CoreRepo core, AiRepo aiRepo, LlmGateway llm) {
+                            TaskService taskService, CoreRepo core, AiRepo aiRepo, LlmClient llm) {
         this.files = files;
         this.fileService = fileService;
         this.tasks = tasks;

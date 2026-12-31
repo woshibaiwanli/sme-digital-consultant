@@ -1,8 +1,8 @@
-package com.smeconsultant.service;
+package com.smeconsultant.workflow;
 
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;
-import com.smeconsultant.doc.DocxTemplateEngine;
+import com.smeconsultant.infra.doc.DocxTemplateEngine;
 import com.smeconsultant.repo.AiRepo;
 import com.smeconsultant.repo.CoreRepo;
 import com.smeconsultant.repo.FileRepo;

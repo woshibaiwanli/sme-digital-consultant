@@ -1,5 +1,6 @@
-package com.smeconsultant.task;
+package com.smeconsultant.workflow;
 
+import com.smeconsultant.agent.AgentRunService;
 import com.smeconsultant.repo.Rows.TaskRow;
 import org.springframework.stereotype.Component;
 
@@ -9,22 +10,25 @@ import org.springframework.stereotype.Component;
 @Component
 public class TaskHandlers {
 
-    private final com.smeconsultant.service.ScreeningService screening;
-    private final com.smeconsultant.service.InterviewService interview;
-    private final com.smeconsultant.service.SolutionService solution;
-    private final com.smeconsultant.service.DeclarationService declaration;
-    private final com.smeconsultant.service.AssistantService assistant;
+    private final com.smeconsultant.workflow.ScreeningService screening;
+    private final com.smeconsultant.workflow.InterviewService interview;
+    private final com.smeconsultant.workflow.SolutionService solution;
+    private final com.smeconsultant.workflow.DeclarationService declaration;
+    private final com.smeconsultant.assistant.AssistantService assistant;
+    private final AgentRunService agentRunService;
 
-    public TaskHandlers(com.smeconsultant.service.ScreeningService screening,
-                        com.smeconsultant.service.InterviewService interview,
-                        com.smeconsultant.service.SolutionService solution,
-                        com.smeconsultant.service.DeclarationService declaration,
-                        com.smeconsultant.service.AssistantService assistant) {
+    public TaskHandlers(com.smeconsultant.workflow.ScreeningService screening,
+                        com.smeconsultant.workflow.InterviewService interview,
+                        com.smeconsultant.workflow.SolutionService solution,
+                        com.smeconsultant.workflow.DeclarationService declaration,
+                        com.smeconsultant.assistant.AssistantService assistant,
+                        AgentRunService agentRunService) {
         this.screening = screening;
         this.interview = interview;
         this.solution = solution;
         this.declaration = declaration;
         this.assistant = assistant;
+        this.agentRunService = agentRunService;
     }
 
     public void run(TaskRow t) {
@@ -36,6 +40,7 @@ public class TaskHandlers {
             case "DECLARATION_GENERATE" -> declaration.runGenerate(t);
             case "REPORT_OPTIMIZE" -> assistant.runOptimize(t);
             case "ASR_TRANSCRIBE" -> assistant.runTranscribe(t);
+            case "AGENT_RUN" -> agentRunService.execute(Long.parseLong(t.bizRef()), t.id());
             default -> tasksFailUnknown(t);
         }
     }

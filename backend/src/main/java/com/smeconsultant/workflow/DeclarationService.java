@@ -1,6 +1,6 @@
-package com.smeconsultant.service;
+package com.smeconsultant.workflow;
 
-import com.smeconsultant.ai.LlmGateway;
+import com.smeconsultant.llm.LlmClient;
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;
 import com.smeconsultant.repo.AiRepo;
@@ -39,13 +39,13 @@ public class DeclarationService {
     private final CoreRepo core;
     private final AiRepo aiRepo;
     private final GenSupport gen;
-    private final LlmGateway llm;
+    private final LlmClient llm;
     private final StatusService status;
     private final ObjectMapper om = new ObjectMapper();
 
     public DeclarationService(FileRepo files, FileService fileService, TaskRepo tasks,
                               TaskService taskService, CoreRepo core, AiRepo aiRepo,
-                              GenSupport gen, LlmGateway llm, StatusService status) {
+                              GenSupport gen, LlmClient llm, StatusService status) {
         this.files = files;
         this.fileService = fileService;
         this.tasks = tasks;

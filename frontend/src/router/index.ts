@@ -15,6 +15,7 @@ const router = createRouter({
         { path: 'enterprises/:id', component: () => import('../views/EnterpriseDetail.vue') },
         { path: 'policies', component: () => import('../views/PolicyProjects.vue') },
         { path: 'assistant', component: () => import('../views/Assistant.vue') },
+        { path: 'knowledge', component: () => import('../views/Knowledge.vue') },
         { path: 'users', component: () => import('../views/Users.vue') }
       ]
     }

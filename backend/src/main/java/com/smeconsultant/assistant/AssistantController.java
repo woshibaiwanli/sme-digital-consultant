@@ -1,9 +1,9 @@
-package com.smeconsultant.web;
+package com.smeconsultant.assistant;
 
 import com.smeconsultant.repo.AiRepo;
 import com.smeconsultant.repo.CoreRepo;
 import com.smeconsultant.repo.Rows.ConversationRow;
-import com.smeconsultant.service.AssistantService;
+import com.smeconsultant.assistant.AssistantService;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

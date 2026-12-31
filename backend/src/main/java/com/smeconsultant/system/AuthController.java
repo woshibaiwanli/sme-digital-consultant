@@ -1,4 +1,4 @@
-package com.smeconsultant.web;
+package com.smeconsultant.system;
 
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;
