@@ -72,33 +72,60 @@ public class InterviewService {
         return Map.of("taskId", taskId, "fileId", f.id());
     }
 
+    /**
+     * 同步处理评测表（供智能体工具使用）。保存上传件 + 确定性解析评分（无 LLM，秒级完成），
+     * 返回评分结果；解析或校验失败直接抛 BizException（不消耗后台任务）。
+     */
+    public Map<String, Object> scoreNow(long epId, MultipartFile file, Long userId) {
+        StageFileRow f = fileService.saveUpload(epId, "interview", "input", false, file,
+                FileService.XLSX, 20 * FileService.MB, userId);
+        Map<String, Object> result = parseAndScore(epId, f.id(), null, userId);
+        Map<String, Object> out = new LinkedHashMap<>(result);
+        out.put("epId", epId);
+        out.put("fileId", f.id());
+        out.put("note", "评分完成（确定性规则计算）。如需生成诊断报告，请调用 report_generate");
+        return out;
+    }
+
     /** Worker：解析 + 评分（确定性代码，禁止模型算分）。 */
     public void runParse(TaskRow task) {
         long fileId = Long.parseLong(task.bizRef() == null ? "0" : task.bizRef());
+        Map<String, Object> result = parseAndScore(task.enterpriseProjectId(), fileId, task.id(), task.createdBy());
+        tasks.success(task.id(), GenSupport.Jsons.write(result), String.valueOf(result.get("surveyId")));
+    }
+
+    /** 解析 xlsx + 评分并把结果落库（taskId 可空：智能体同步调用时无需任务进度）。 */
+    private Map<String, Object> parseAndScore(long epId, long fileId, Long taskId, Long userId) {
         byte[] bytes = fileService.readFile(fileId);
-        tasks.setProgress(task.id(), 40, "解析评测表");
+        if (taskId != null) tasks.setProgress(taskId, 40, "解析评测表");
         XlsxSurveyParser.ParseOutput out = parser.parse(bytes, rules);
         if (!out.errors().isEmpty()) {
             throw new BizException(ErrorCodes.AI_EXTRACT_INVALID,
                     "评测表识别存在错误，共 %d 条，请修正后重新上传".formatted(out.errors().size()),
                     Map.of("errors", out.errors()));
         }
-        tasks.setProgress(task.id(), 70, "计算得分");
+        if (taskId != null) tasks.setProgress(taskId, 70, "计算得分");
         ScoringEngine.Result r = engine.score(out.chosen());
         // 现有系统写回（用于解决方案映射）
         if (!out.systemsLabels().isEmpty()) {
-            core.updateScreeningFields(task.enterpriseProjectId(), null, null, null, null,
+            core.updateScreeningFields(epId, null, null, null, null,
                     out.systemsLabels().get(0), null);
         }
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("dims", r.dims());
         detail.put("chosen", r.chosen());
-        long surveyId = aiRepo.insertSurvey(task.enterpriseProjectId(), r.total(), r.level(),
+        long surveyId = aiRepo.insertSurvey(epId, r.total(), r.level(),
                 rules.version(), GenSupport.Jsons.write(detail), null);
-        tasks.setProgress(task.id(), 95, "保存得分");
-        tasks.success(task.id(), GenSupport.Jsons.write(Map.of(
-                "surveyId", surveyId, "totalScore", r.total(), "level", r.level(),
-                "dims", r.dims())), String.valueOf(surveyId));
+        if (taskId != null) tasks.setProgress(taskId, 95, "保存得分");
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("surveyId", surveyId);
+        result.put("totalScore", r.total());
+        result.put("level", r.level());
+        result.put("dims", r.dims());
+        if (!out.systemsLabels().isEmpty()) {
+            result.put("existingSystem", out.systemsLabels().get(0));
+        }
+        return result;
     }
 
     /** 发起诊断报告生成任务。 */
@@ -173,7 +200,8 @@ public class InterviewService {
         input.remove("contactPhone");
         gen.snapshot(epId, "interview", f.id(), "diagnosis-v1", llm.isMock() ? "mock" : null,
                 rules.version(), input, task.createdBy());
-        tasks.success(task.id(), GenSupport.Jsons.write(Map.of("fileId", f.id(), "level", survey.level())),
+        tasks.success(task.id(), GenSupport.Jsons.write(Map.of(
+                        "fileId", f.id(), "level", survey.level(), "fileName", f.fileName())),
                 String.valueOf(f.id()));
     }
 

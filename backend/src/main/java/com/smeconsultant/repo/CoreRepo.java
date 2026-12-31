@@ -46,6 +46,11 @@ public class CoreRepo {
                 .query().listOfRows();
     }
 
+    public Optional<UserRow> findUserById(long id) {
+        return jdbc.sql("SELECT id, username, password_hash AS passwordHash, display_name AS displayName, role, org_name AS orgName, enabled FROM sys_user WHERE id = ?")
+                .param(id).query(UserRow.class).optional();
+    }
+
     // ---- policy projects ----
     public List<PolicyRow> listPolicies() {
         return jdbc.sql("SELECT id, code, name, type, region, start_date AS startDate, end_date AS endDate, description FROM policy_project ORDER BY id DESC")
@@ -55,6 +60,20 @@ public class CoreRepo {
     public Optional<PolicyRow> findPolicy(long id) {
         return jdbc.sql("SELECT id, code, name, type, region, start_date AS startDate, end_date AS endDate, description FROM policy_project WHERE id = ?")
                 .param(id).query(PolicyRow.class).optional();
+    }
+
+    public Optional<PolicyRow> findPolicyByName(String keyword) {
+        return jdbc.sql("""
+                SELECT id, code, name, type, region, start_date AS startDate, end_date AS endDate, description
+                FROM policy_project WHERE name LIKE ? ORDER BY id DESC LIMIT 1
+                """).param("%" + keyword + "%").query(PolicyRow.class).optional();
+    }
+
+    public Optional<PolicyRow> findPolicyByCode(String code) {
+        return jdbc.sql("""
+                SELECT id, code, name, type, region, start_date AS startDate, end_date AS endDate, description
+                FROM policy_project WHERE code = ? LIMIT 1
+                """).param(code).query(PolicyRow.class).optional();
     }
 
     public long insertPolicy(String code, String name, String type, String region,

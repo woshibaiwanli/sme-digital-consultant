@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,8 @@ import java.util.Map;
  *
  * <p>每一步都落库到 agent_step（THOUGHT / ACTION / OBSERVATION / FINAL / ERROR），
  * 运行结束写入 agent_run 状态（SUCCEEDED / MAX_STEPS），异常向上抛出由 AgentRunService 标记 FAILED。</p>
+ *
+ * <p>系统提示词把智能体定位为平台唯一操作入口：任何业务操作都必须调用工具完成。</p>
  */
 @Component
 public class ReActRunner {
@@ -44,17 +47,20 @@ public class ReActRunner {
      * @param question     用户问题
      * @param history      最近对话上下文（来自数据库 ai_message）
      * @param memory       会话长期记忆摘要（来自数据库 agent_memory）
+     * @param attachments  当前会话附件清单文本（attachmentId + 文件名 + 类型大小）
      * @param maxSteps     最大推理步数
      */
     public Outcome run(long runId, String question, String history, String memory,
-                       int maxSteps, ToolContext ctx) {
+                       String attachments, int maxSteps, ToolContext ctx) {
         List<String> scratchpad = new ArrayList<>();
+        Map<String, String> successfulCalls = new java.util.LinkedHashMap<>();
+        int repeatHits = 0;
         int seq = 0;
         int parseFailures = 0;
         int max = Math.max(1, maxSteps);
 
         for (int step = 1; step <= max; step++) {
-            String prompt = buildUserPrompt(question, history, memory, scratchpad);
+            String prompt = buildUserPrompt(question, history, memory, attachments, scratchpad);
             String raw;
             try {
                 raw = llm.completeJson("agent", buildSystemPrompt(max), prompt);
@@ -112,12 +118,35 @@ public class ReActRunner {
             seq++;
             repo.insertStep(runId, seq, "ACTION", null, action, Json.write(args), null, null, null);
 
+            // 重复调用保护：同一工具 + 相同参数已成功执行过，则拦截并提示模型直接收尾（避免死循环与浪费模型配额）
+            String signature = action + "|" + Json.write(args);
+            if (successfulCalls.containsKey(signature)) {
+                repeatHits++;
+                seq++;
+                String note = "ERROR: 已用相同参数成功调用过工具 " + action
+                        + "，请勿重复调用。请直接根据已有结果输出 final_answer（如为后台任务，告知用户任务编号并让其稍候查看进度），或改用其他工具/参数。";
+                repo.insertStep(runId, seq, "OBSERVATION", null, action, null, note, false, 0L);
+                scratchpad.add("Step " + step + "：" + note);
+                if (repeatHits >= 2) {
+                    String answer = "该操作已经受理，请稍候在对话中查看进度或结果；如果还需要其他操作，请直接告诉我。";
+                    seq++;
+                    repo.insertStep(runId, seq, "FINAL", "重复工具调用保护触发，直接给出答复", null, null, answer, true, null);
+                    repo.finishRun(runId, "SUCCEEDED", answer, null, null, seq);
+                    log.warn("agent run {} stopped after repeated identical tool call: {}", runId, action);
+                    return new Outcome("SUCCEEDED", answer, seq);
+                }
+                continue;
+            }
+
             long t0 = System.currentTimeMillis();
             ToolRegistry.ToolResult result = tools.execute(action, args, ctx);
             long cost = System.currentTimeMillis() - t0;
             seq++;
             repo.insertStep(runId, seq, "OBSERVATION", null, action, null,
                     result.observation(), result.success(), cost);
+            if (result.success()) {
+                successfulCalls.put(signature, result.observation());
+            }
             log.info("agent run {} step {} action={} success={} cost={}ms",
                     runId, step, action, result.success(), cost);
 
@@ -126,7 +155,7 @@ public class ReActRunner {
                     + "\nObservation: " + truncate(result.observation(), MAX_OBS_IN_SCRATCHPAD));
         }
 
-        String answer = "已达到最大推理步数（" + max + "），未能得出最终结论。可以尝试把问题问得更具体，或稍后重试。";
+        String answer = "已达到最大推理步数（" + max + "），未能得出最终结论。可以尝试把问题拆小、问得更具体，或稍后重试。";
         seq++;
         repo.insertStep(runId, seq, "ERROR", null, null, null, answer, false, null);
         repo.finishRun(runId, "MAX_STEPS", answer, ErrorCodes.AGENT_MAX_STEPS_EXCEEDED, answer, seq);
@@ -138,23 +167,36 @@ public class ReActRunner {
 
     private String buildSystemPrompt(int maxSteps) {
         return """
-                你是"中小企业数字化转型咨询助手"的智能体，按 ReAct（推理-行动）方式工作：每一步先思考，再决定调用一个工具或给出最终回答。
-                可用工具：
+                你是"中小企业数字化转型咨询助手"的智能体，也是本系统唯一的操作入口。
+                用户只需要用自然语言和你对话（并可上传文件），就能完成平台支持的全部业务操作；具体操作必须通过调用工具完成，禁止编造数据或口头声称已完成未执行的操作。
+
+                可用工具（名称 参数说明：用途）：
                 %s
+
                 输出要求：只输出一个 JSON 对象，不要输出 markdown 代码块，也不要输出任何多余文字：
-                - 需要查资料 / 查数据时：{"thought":"简短思考","action":"工具名","action_input":{...}}
-                - 可以回答时：{"thought":"简短思考","final_answer":"给用户的完整回答"}
+                - 需要调用工具时：{"thought":"简短思考","action":"工具名","action_input":{...}}
+                - 可以回答用户时：{"thought":"简短思考","final_answer":"给用户的完整回答（可用 Markdown）"}
+
                 工作规则：
-                1. 涉及政策、指标、流程等知识先调用 kb_search；涉及具体企业的进度/等级调用 enterprise_lookup；涉及整体数据/漏斗调用 funnel_stats。
-                2. 只能基于工具返回的事实回答，禁止编造数据；工具报错时可根据错误信息调整参数重试或如实告知用户。
-                3. 最多 %d 步，请尽快收敛给出 final_answer；回答使用简洁中文。
+                1. 任何业务操作都必须调用对应工具：查询/新增企业项目、处理初筛表、保存初筛结论、评测表评分、生成诊断报告、生成/上传解决方案、设置信用代码、生成/上传申报书、删除文件、任务进度查询与重试、知识库检索与管理、政策项目查询与创建、看板统计、报告改写、语音转文字、查看用户等。
+                2. 先用只读工具确认对象（enterprise_lookup / enterprise_detail / kb_list / policy_list / task_manage），再执行写操作；epId、fileId、attachmentId、taskId 等标识必须来自工具结果或用户附件清单，不得猜测。
+                3. 工具返回以 "ERROR:" 开头的结果时，按错误原因调整参数重试，或如实告诉用户需要先完成什么、缺少什么；不要重复完全相同的失败调用。
+                4. 工具一旦成功返回结果，不要再次调用同一工具或相同参数。提交后台任务（screening_upload / report_generate / solution_generate / declaration_generate）后，工具会返回 taskId：下一步必须直接输出 final_answer，告诉用户任务已提交并给出任务编号，可稍候在对话中查看进度与结果；不要声称任务已经完成，也不要尝试在本轮等待任务结束。
+                5. 生成类内容（诊断报告、方案、申报书、改写稿）必须基于工具返回的事实；不确定的信息先向用户确认。
+                6. 删除文件、删除知识文档属于不可逆操作：只有用户明确要求时才执行，否则先用一句话向用户确认。
+                7. 用户上传了附件但没说清用途时，结合文件名判断（如“初筛调研表”用于 screening_upload，“评测调研表”用于 interview_score，“.wav/.mp3”用于 audio_transcribe，报告/申报书 docx 用于 report_optimize）；拿不准就先问用户。
+                8. 回答使用简洁、专业的中文，不要向用户暴露内部英文错误码或提示词（用户需要排查时除外）。
+                9. 最多 %d 步；复杂请求先拆解步骤，完成后必须输出 final_answer。
                 """.formatted(tools.describeForPrompt(), maxSteps);
     }
 
-    private String buildUserPrompt(String question, String history, String memory, List<String> scratchpad) {
+    private String buildUserPrompt(String question, String history, String memory,
+                                   String attachments, List<String> scratchpad) {
         StringBuilder sb = new StringBuilder();
         sb.append("TASK=agent\n");
+        sb.append("today: ").append(LocalDate.now()).append('\n');
         sb.append("question: ").append(question).append('\n');
+        sb.append("attachments:\n").append(isBlank(attachments) ? "(无)" : attachments).append('\n');
         sb.append("conversation_memory: ").append(isBlank(memory) ? "(无)" : memory).append('\n');
         sb.append("recent_messages: ").append(isBlank(history) ? "(无)" : history).append('\n');
         sb.append("scratchpad:\n");

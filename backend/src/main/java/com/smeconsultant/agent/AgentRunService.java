@@ -6,19 +6,21 @@ import com.smeconsultant.common.Json;
 import com.smeconsultant.llm.LlmClient;
 import com.smeconsultant.repo.AgentRepo;
 import com.smeconsultant.repo.AiRepo;
-import com.smeconsultant.repo.TaskRepo;
 import com.smeconsultant.repo.Rows.AgentRunRow;
 import com.smeconsultant.repo.Rows.AgentStepRow;
+import com.smeconsultant.repo.Rows.AgentTaskView;
+import com.smeconsultant.repo.TaskRepo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 智能体运行服务（状态机 + 记忆 + 步骤查询）：
+ * 智能体运行服务（状态机 + 记忆 + 轨迹查询）：
  *
  * <pre>
  *   PENDING ──(任务开始执行)──▶ RUNNING ──┬─▶ SUCCEEDED（有最终回答，回填会话消息与记忆）
@@ -31,7 +33,8 @@ import java.util.Map;
 public class AgentRunService {
 
     private static final Logger log = LoggerFactory.getLogger(AgentRunService.class);
-    public static final int DEFAULT_MAX_STEPS = 5;
+    /** 允许较多步骤：一次对话可能串联“查企业 → 保存初筛 → 生成报告 → 查状态”等操作。 */
+    public static final int DEFAULT_MAX_STEPS = 8;
 
     private final AgentRepo repo;
     private final AiRepo aiRepo;
@@ -39,15 +42,20 @@ public class AgentRunService {
     private final LlmClient llm;
     private final ReActRunner runner;
     private final AgentMemoryService memory;
+    private final AgentAttachmentService attachments;
+    private final AgentArtifactService artifacts;
 
     public AgentRunService(AgentRepo repo, AiRepo aiRepo, TaskRepo tasks, LlmClient llm,
-                           ReActRunner runner, AgentMemoryService memory) {
+                           ReActRunner runner, AgentMemoryService memory,
+                           AgentAttachmentService attachments, AgentArtifactService artifacts) {
         this.repo = repo;
         this.aiRepo = aiRepo;
         this.tasks = tasks;
         this.llm = llm;
         this.runner = runner;
         this.memory = memory;
+        this.attachments = attachments;
+        this.artifacts = artifacts;
     }
 
     /** 创建一次智能体运行（PENDING），返回运行 id。 */
@@ -72,15 +80,17 @@ public class AgentRunService {
             repo.updateTaskId(runId, taskId);
             tasks.setProgress(taskId, 30, "智能体推理中");
             if (run.replyMessageId() != null) {
-                aiRepo.updateMessageTaskAndContent(run.replyMessageId(), taskId, "正在推理…（智能体运行中）");
+                aiRepo.updateMessageTaskAndContent(run.replyMessageId(), taskId, "正在思考…");
             }
         }
         int maxSteps = run.maxSteps() == null ? DEFAULT_MAX_STEPS : run.maxSteps();
         try {
             String memorySummary = memory.summary(run.conversationId());
             String history = memory.recentHistory(run.conversationId(), run.replyMessageId());
+            String attachmentContext = attachments.contextText(run.conversationId(), run.replyMessageId());
             ReActRunner.Outcome outcome = runner.run(runId, run.question(), history, memorySummary,
-                    maxSteps, new ToolContext(runId, run.conversationId(), run.userId()));
+                    attachmentContext, maxSteps,
+                    new ToolContext(runId, run.conversationId(), run.userId()));
             if (run.replyMessageId() != null) {
                 aiRepo.updateMessageContent(run.replyMessageId(), outcome.answer());
             }
@@ -100,14 +110,14 @@ public class AgentRunService {
         } catch (RuntimeException e) {
             repo.failRun(runId, ErrorCodes.INTERNAL_ERROR, "智能体内部错误", repo.countSteps(runId));
             if (run.replyMessageId() != null) {
-                aiRepo.updateMessageContent(run.replyMessageId(), "推理失败：内部错误，请重试");
+                aiRepo.updateMessageContent(run.replyMessageId(), "推理失败：服务内部错误，请重试");
             }
             log.error("agent run {} crashed", runId, e);
             throw e;
         }
     }
 
-    /** 运行记录 + 完整步骤时间线。 */
+    /** 运行记录 + 完整步骤时间线 + 本次运行提交的后台任务与产物。 */
     public Map<String, Object> runWithSteps(long runId) {
         AgentRunRow run = repo.findRun(runId)
                 .orElseThrow(() -> new BizException(ErrorCodes.TASK_NOT_FOUND, "智能体运行记录不存在"));
@@ -121,11 +131,24 @@ public class AgentRunService {
         return assemble(run);
     }
 
+    public List<Map<String, Object>> artifacts(long runId) {
+        return artifacts.listByRun(runId);
+    }
+
     private Map<String, Object> assemble(AgentRunRow run) {
         List<AgentStepRow> steps = repo.listSteps(run.id());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("run", run);
         out.put("steps", steps);
+        out.put("artifacts", artifacts.listByRun(run.id()));
+
+        // 本次运行通过工具提交的后台任务（重试后仅保留同类型同企业的最新一条；排除 AGENT_RUN 自身）
+        Map<String, AgentTaskView> latest = new LinkedHashMap<>();
+        for (AgentTaskView t : tasks.findByAgentRun(run.id())) {
+            if ("AGENT_RUN".equals(t.taskType())) continue;
+            latest.put(t.taskType() + "|" + t.enterpriseProjectId(), t);
+        }
+        out.put("tasks", new ArrayList<>(latest.values()));
         return out;
     }
 }

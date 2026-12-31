@@ -69,6 +69,11 @@ public class AiRepo {
                 .param(id).param(userId).update();
     }
 
+    /** 首条用户消息时把默认标题改为问题摘要（便于会话列表辨识）。 */
+    public void updateConversationTitle(long id, String title) {
+        jdbc.sql("UPDATE ai_conversation SET title = ? WHERE id = ?").param(title).param(id).update();
+    }
+
     // ---- messages ----
     public long insertMessage(long convId, String role, String content, Long taskId, String fileRefJson) {
         return KeyGen.insert(np, """

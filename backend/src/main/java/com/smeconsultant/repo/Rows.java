@@ -92,4 +92,15 @@ public final class Rows {
                                    String creditCode, String industry, String policyName,
                                    String status, String screeningConclusion, LocalDate surveyDate,
                                    String diagnosisLevel, String existingSystem) {}
+
+    /** 会话内生成的产物（报告改写稿等）。 */
+    public record AgentArtifactRow(Long id, Long conversationId, Long runId, Long userId,
+                                   String name, String mime, Long sizeBytes, String storageKey,
+                                   LocalDateTime createdAt) {}
+
+    /** 某次智能体运行触发的后台任务（按 run 归属，供前端在消息下展示进度/重试）。 */
+    public record AgentTaskView(Long id, String taskType, Long enterpriseProjectId, String status,
+                                Integer progress, String stage, String errorCode, String errorMsg,
+                                Boolean retryable, LocalDateTime createdAt, LocalDateTime finishedAt,
+                                String resultJson) {}
 }

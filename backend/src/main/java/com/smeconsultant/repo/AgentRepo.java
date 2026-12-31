@@ -132,4 +132,37 @@ public class AgentRepo {
                     """).param(conversationId).param(key).param(value).update();
         }
     }
+
+    // ---- 产物（agent_artifact） ----
+
+    private static final String ARTIFACT_COLS = """
+            id, conversation_id AS conversationId, run_id AS runId, user_id AS userId,
+            name, mime, size_bytes AS sizeBytes, storage_key AS storageKey, created_at AS createdAt
+            """;
+
+    public long insertArtifact(long conversationId, Long runId, Long userId, String name,
+                               String mime, long sizeBytes, String storageKey) {
+        return KeyGen.insert(np, """
+                INSERT INTO agent_artifact (conversation_id, run_id, user_id, name, mime, size_bytes, storage_key)
+                VALUES (:convId, :runId, :userId, :name, :mime, :size, :key)
+                """, new MapSqlParameterSource()
+                .addValue("convId", conversationId).addValue("runId", runId).addValue("userId", userId)
+                .addValue("name", name).addValue("mime", mime).addValue("size", sizeBytes)
+                .addValue("key", storageKey));
+    }
+
+    public Optional<Rows.AgentArtifactRow> findArtifact(long id) {
+        return jdbc.sql("SELECT " + ARTIFACT_COLS + " FROM agent_artifact WHERE id = ?")
+                .param(id).query(Rows.AgentArtifactRow.class).optional();
+    }
+
+    public List<Rows.AgentArtifactRow> listArtifactsByRun(long runId) {
+        return jdbc.sql("SELECT " + ARTIFACT_COLS + " FROM agent_artifact WHERE run_id = ? ORDER BY id")
+                .param(runId).query(Rows.AgentArtifactRow.class).list();
+    }
+
+    public List<Rows.AgentArtifactRow> listArtifactsByConversation(long conversationId) {
+        return jdbc.sql("SELECT " + ARTIFACT_COLS + " FROM agent_artifact WHERE conversation_id = ? ORDER BY id")
+                .param(conversationId).query(Rows.AgentArtifactRow.class).list();
+    }
 }

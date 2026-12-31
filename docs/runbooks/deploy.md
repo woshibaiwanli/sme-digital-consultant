@@ -85,16 +85,26 @@ AI 网关故障模拟：把 `AI_PROVIDER` 指向不可达地址，重启 backend
 - 错误码分桶（日聚合建议）：按 `error_code` 统计，区分模型质量（`AI_OUTPUT_UNPARSABLE`）
   与基础设施（`AI_GEN_TIMEOUT`/`AI_QUEUE_FULL`）。
 
-## 七、知识库与智能体运维
+## 七、统一 Agent 入口运维
 
-- 迁移：Flyway V2（`kb_document` / `kb_chunk` / `agent_run` / `agent_step` / `agent_memory`）随启动自动执行。
+- 迁移：Flyway V2（`kb_document` / `kb_chunk` / `agent_run` / `agent_step` / `agent_memory`）+ **V3（`ai_task.agent_run_id`、`agent_artifact`）** 随启动自动执行。
+- 入口：业务接口统一为 `/api/agent/**`；旧页面级接口（`/api/ai`、`/api/enterprise-projects`、`/api/dashboard`、`/api/kb`、`/api/policy-projects`、`/api/users`）已下线，访问返回 404 `RESOURCE_NOT_FOUND`（健康检查时不要再用旧路径探测）。
+- 数据库巡检（`/readyz` 200 且 `db=true` 为正常；DB 不通返回 503 但进程不退出）：
+  ```bash
+  curl -fs http://localhost:18080/healthz && curl -fs http://localhost:18080/readyz
+  ```
 - 模型配置：`backend/config/models.yaml`（Compose 已挂载 `/app/config:ro`，`AI_CONFIG_FILE=/app/config/models.yaml`）；改模型/角色路由后重启 backend 生效；启动日志会打印脱敏后的路由表，配置非法会直接启动失败并给出原因。
-- 健康检查与降级口径不变：AI 网关不可用只影响 AI 功能（任务失败可重试），`/healthz` 与 `/readyz` 仍为 200。
+- 健康检查与降级口径不变：AI 网关不可用只影响对话/生成（任务失败可在对话任务卡片点“重试”），`/healthz` 与 `/readyz` 仍为 200；对话接口本身不依赖 AI 才能返回会话/消息历史。
 - 常用排查 SQL：
   ```sql
   SELECT id, conversation_id, status, error_code, steps_count, started_at, finished_at
   FROM agent_run ORDER BY id DESC LIMIT 10;
   SELECT run_id, seq, type, tool_name, success, latency_ms FROM agent_step WHERE run_id = ? ORDER BY seq;
+  SELECT id, task_type, status, error_code, error_msg, agent_run_id FROM ai_task ORDER BY id DESC LIMIT 20;
+  SELECT id, conversation_id, name, size_bytes FROM agent_artifact ORDER BY id DESC LIMIT 10;
   SELECT memory_key, CHAR_LENGTH(memory_value) FROM agent_memory WHERE conversation_id = ?;
   ```
-- 验证脚本：`python scripts/verify-agent.py`（知识库 + 智能体三工具 + 记忆追问，需真实模型与启动后的后端）。
+- 磁盘水位：`uploads/` 现在同时保存对话附件（`conv{id}/…`）、企业环节文件（`ep{id}/…`）与报告改写产物，备份/容量估算需包含整个上传目录；`uploads/` 仍然不入 Git。
+- 重启影响：重启会把 running 任务标记为 `INTERRUPTED_BY_RESTART`（可重试）；返回页面后点任务卡片“重试”即可，对话记录与运行轨迹不丢。
+- 验证脚本：`python scripts/verify-agent.py`（需真实模型与启动后的后端；覆盖工具清单、知识库、看板、完整业务闭环与语音转写；`--quick` 只跑前 3 项，避免频繁触碰网关限流）。旧的 `scripts/e2e-demo.sh` 已随旧接口下线删除。
+- 网关限流：`OpenAiCompatibleClient` 对 429/5xx 自动退避重试（3s/8s/15s，共 4 次尝试）；若仍失败，对话消息会显示“本次处理失败 + 重试按钮”（`AI_QUEUE_FULL`）。频繁限流时可在 `models.yaml` 换配额更高的模型或降低并发验证频率。

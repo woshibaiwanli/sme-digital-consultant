@@ -156,7 +156,7 @@ public class DeclarationService {
         input.remove("contactPhone");
         gen.snapshot(epId, "declaration", f.id(), "declaration-v1",
                 llm.isMock() ? "mock" : null, null, input, task.createdBy());
-        tasks.success(task.id(), GenSupport.Jsons.write(Map.of("fileId", f.id())),
+        tasks.success(task.id(), GenSupport.Jsons.write(Map.of("fileId", f.id(), "fileName", f.fileName())),
                 String.valueOf(f.id()));
     }
 

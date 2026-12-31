@@ -61,6 +61,29 @@ public class GlobalExceptionHandler {
                         null, String.valueOf(req.getAttribute(RequestIdFilter.ATTR)), false));
     }
 
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ApiError> notFound(Exception ex, jakarta.servlet.http.HttpServletRequest req) {
+        return ResponseEntity.status(404)
+                .body(new ApiError(ErrorCodes.RESOURCE_NOT_FOUND, "接口或资源不存在",
+                        null, String.valueOf(req.getAttribute(RequestIdFilter.ATTR)), false));
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> methodNotAllowed(Exception ex, jakarta.servlet.http.HttpServletRequest req) {
+        return ResponseEntity.status(405)
+                .body(new ApiError(ErrorCodes.METHOD_NOT_ALLOWED, "请求方法不支持",
+                        null, String.valueOf(req.getAttribute(RequestIdFilter.ATTR)), false));
+    }
+
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    public ResponseEntity<ApiError> badRequest(Exception ex, jakarta.servlet.http.HttpServletRequest req) {
+        return ResponseEntity.status(400)
+                .body(new ApiError(ErrorCodes.PARAM_INVALID, "请求参数或请求体格式不正确",
+                        null, String.valueOf(req.getAttribute(RequestIdFilter.ATTR)), false));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> any(Exception ex, jakarta.servlet.http.HttpServletRequest req) {
         String requestId = String.valueOf(req.getAttribute(RequestIdFilter.ATTR));
