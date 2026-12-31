@@ -1,9 +1,9 @@
 package com.smeconsultant;
 
-import com.smeconsultant.doc.DocxReader;
-import com.smeconsultant.doc.ScoringEngine;
-import com.smeconsultant.doc.ScoringRules;
-import com.smeconsultant.doc.XlsxSurveyParser;
+import com.smeconsultant.infra.doc.DocxReader;
+import com.smeconsultant.infra.doc.ScoringEngine;
+import com.smeconsultant.infra.doc.ScoringRules;
+import com.smeconsultant.infra.doc.XlsxSurveyParser;
 import com.smeconsultant.config.AppProperties;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
@@ -34,7 +34,7 @@ class GoldenSampleTest {
     static void setup() {
         templates = Paths.get("..", "templates").toAbsolutePath().normalize();
         rules = new ScoringRules(new AppProperties(templates.toString(), "./target/uploads",
-                new AppProperties.Ai("mock", "", "", "", "", "", 60),
+                new AppProperties.Ai("mock", "", "", "", "", "", "", 60),
                 new AppProperties.Task(2, 1000)));
         parser = new XlsxSurveyParser();
         engine = new ScoringEngine(rules);
@@ -96,8 +96,8 @@ class GoldenSampleTest {
                 "generatedAt", "ai:strengths", "ai:gaps", "ai:nextSteps", "ai:overview"}) {
             vars.put(k, "X-" + k);
         }
-        byte[] rendered = new com.smeconsultant.doc.DocxTemplateEngine().render(tpl, vars);
-        assertTrue(!com.smeconsultant.doc.DocxTemplateEngine.hasResidualPlaceholder(rendered),
+        byte[] rendered = new com.smeconsultant.infra.doc.DocxTemplateEngine().render(tpl, vars);
+        assertTrue(!com.smeconsultant.infra.doc.DocxTemplateEngine.hasResidualPlaceholder(rendered),
                 "渲染后不应残留占位符");
         // 读取回显（占位符应被替换为注入值）
         Map<String, String> pairs = new DocxReader().readLabelValuePairs(rendered);

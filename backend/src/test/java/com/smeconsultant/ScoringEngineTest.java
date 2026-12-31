@@ -1,7 +1,7 @@
 package com.smeconsultant;
 
-import com.smeconsultant.doc.ScoringEngine;
-import com.smeconsultant.doc.ScoringRules;
+import com.smeconsultant.infra.doc.ScoringEngine;
+import com.smeconsultant.infra.doc.ScoringRules;
 import com.smeconsultant.config.AppProperties;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ class ScoringEngineTest {
     static void setup() {
         String dir = Paths.get("..", "templates").toString();
         rules = new ScoringRules(new AppProperties(dir, "./target/uploads",
-                new AppProperties.Ai("mock", "", "", "", "", "", 60),
+                new AppProperties.Ai("mock", "", "", "", "", "", "", 60),
                 new AppProperties.Task(2, 1000)));
         engine = new ScoringEngine(rules);
     }

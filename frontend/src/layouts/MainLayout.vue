@@ -7,7 +7,8 @@
         <el-menu-item index="/dashboard">📊 数据看板</el-menu-item>
         <el-menu-item index="/enterprises">🏢 我的企业</el-menu-item>
         <el-menu-item index="/policies">📁 政策项目</el-menu-item>
-        <el-menu-item index="/assistant">🤖 AI 助手</el-menu-item>
+        <el-menu-item index="/assistant">🤖 智能体助手</el-menu-item>
+        <el-menu-item index="/knowledge">📚 知识库</el-menu-item>
         <el-menu-item v-if="auth.user?.role === 'ADMIN'" index="/users">👥 用户管理</el-menu-item>
       </el-menu>
     </el-aside>
@@ -40,7 +41,8 @@ const pageTitle = computed(() => {
     '/dashboard': '数据看板',
     '/enterprises': '我的企业',
     '/policies': '政策项目',
-    '/assistant': 'AI 助手',
+    '/assistant': '智能体助手',
+    '/knowledge': '知识库',
     '/users': '用户管理'
   }
   if (route.path.startsWith('/enterprises/')) return '企业-项目详情'

@@ -127,5 +127,25 @@ export const api = {
     form.append('file', file)
     return client.post(`/ai/conversations/${id}/audio`, form)
   },
-  aiMessageFileUrl: (messageId: number) => `/api/ai/messages/${messageId}/file`
+  aiMessageFileUrl: (messageId: number) => `/api/ai/messages/${messageId}/file`,
+
+  // 知识库
+  kbDocuments: () => client.get('/kb/documents'),
+  kbAddText: (body: { title: string; category?: string; content: string }) =>
+    client.post('/kb/documents', body),
+  kbUpload: (file: File, title?: string, category?: string) => {
+    const form = new FormData()
+    form.append('file', file)
+    if (title) form.append('title', title)
+    if (category) form.append('category', category)
+    return client.post('/kb/documents/upload', form)
+  },
+  kbDelete: (id: number) => client.delete(`/kb/documents/${id}`),
+  kbChunks: (id: number) => client.get(`/kb/documents/${id}/chunks`),
+  kbSearch: (q: string, topK = 4) => client.get('/kb/search', { params: { q, topK } }),
+
+  // 智能体（ReAct）
+  agentRunByTask: (taskId: number) => client.get(`/agent/runs/by-task/${taskId}`),
+  agentRun: (id: number) => client.get(`/agent/runs/${id}`),
+  agentTools: () => client.get('/agent/tools')
 }

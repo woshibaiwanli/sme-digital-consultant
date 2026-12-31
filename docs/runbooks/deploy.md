@@ -84,3 +84,17 @@ AI 网关故障模拟：把 `AI_PROVIDER` 指向不可达地址，重启 backend
 - 任务队列：`SELECT status, COUNT(*) FROM ai_task GROUP BY status;`
 - 错误码分桶（日聚合建议）：按 `error_code` 统计，区分模型质量（`AI_OUTPUT_UNPARSABLE`）
   与基础设施（`AI_GEN_TIMEOUT`/`AI_QUEUE_FULL`）。
+
+## 七、知识库与智能体运维
+
+- 迁移：Flyway V2（`kb_document` / `kb_chunk` / `agent_run` / `agent_step` / `agent_memory`）随启动自动执行。
+- 模型配置：`backend/config/models.yaml`（Compose 已挂载 `/app/config:ro`，`AI_CONFIG_FILE=/app/config/models.yaml`）；改模型/角色路由后重启 backend 生效；启动日志会打印脱敏后的路由表，配置非法会直接启动失败并给出原因。
+- 健康检查与降级口径不变：AI 网关不可用只影响 AI 功能（任务失败可重试），`/healthz` 与 `/readyz` 仍为 200。
+- 常用排查 SQL：
+  ```sql
+  SELECT id, conversation_id, status, error_code, steps_count, started_at, finished_at
+  FROM agent_run ORDER BY id DESC LIMIT 10;
+  SELECT run_id, seq, type, tool_name, success, latency_ms FROM agent_step WHERE run_id = ? ORDER BY seq;
+  SELECT memory_key, CHAR_LENGTH(memory_value) FROM agent_memory WHERE conversation_id = ?;
+  ```
+- 验证脚本：`python scripts/verify-agent.py`（知识库 + 智能体三工具 + 记忆追问，需真实模型与启动后的后端）。

@@ -181,4 +181,21 @@ public class CoreRepo {
         Long n = spec.query(Long.class).single();
         return n == null ? 0 : n;
     }
+
+    /** 按名称/信用代码模糊查询企业-项目（含状态），供智能体工具使用。 */
+    public List<EnterpriseHitRow> searchEnterprises(String keyword, int limit) {
+        return jdbc.sql("""
+                SELECT ep.id AS epId, e.id AS enterpriseId, e.name AS enterpriseName,
+                       e.credit_code AS creditCode, e.industry, p.name AS policyName, st.status,
+                       ep.screening_conclusion AS screeningConclusion, ep.survey_date AS surveyDate,
+                       ep.diagnosis_level AS diagnosisLevel, ep.existing_system AS existingSystem
+                FROM enterprise_project ep
+                JOIN enterprise e ON e.id = ep.enterprise_id
+                JOIN policy_project p ON p.id = ep.policy_project_id
+                JOIN v_ep_status st ON st.enterprise_project_id = ep.id
+                WHERE e.name LIKE ? OR e.credit_code LIKE ?
+                ORDER BY ep.id DESC LIMIT ?
+                """).param("%" + keyword + "%").param("%" + keyword + "%").param(limit)
+                .query(EnterpriseHitRow.class).list();
+    }
 }

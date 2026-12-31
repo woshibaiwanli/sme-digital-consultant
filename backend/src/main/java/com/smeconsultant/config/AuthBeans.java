@@ -23,17 +23,4 @@ public class AuthBeans {
                 .orElseThrow(() -> new UsernameNotFoundException("用户不存在: " + username));
     }
 
-    /** 演示账号种子（首次启动且无用户时创建；密码仅用于本地演示）。 */
-    @Bean
-    public org.springframework.boot.ApplicationRunner dataSeeder(CoreRepo core,
-                                                                 org.springframework.security.crypto.password.PasswordEncoder encoder) {
-        return args -> {
-            if (core.countUsers() == 0) {
-                core.insertUser("admin", encoder.encode("admin123"), "系统管理员", "ADMIN", "数字转型办公室");
-                core.insertUser("wangmgr", encoder.encode("wang123"), "王建国", "CUSTOMER_MANAGER", "客户经理一部");
-                core.insertUser("lisol", encoder.encode("li123"), "李文静", "SOLUTION_MANAGER", "解决方案部");
-                core.insertUser("zhangpm", encoder.encode("zhang123"), "张立", "PROJECT_MANAGER", "项目管理部");
-            }
-        };
-    }
 }

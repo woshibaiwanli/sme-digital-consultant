@@ -29,6 +29,9 @@
               </el-tag>
               <el-button v-if="m.task.status === 'failed' && m.task.retryable" size="small"
                          type="danger" plain style="margin-left: 6px" @click="retry(m.task.id)">重试</el-button>
+              <el-button v-if="m.task.taskType === 'AGENT_RUN' && m.task.status === 'succeeded'"
+                         size="small" type="primary" link style="margin-left: 6px"
+                         @click="showSteps(m.task.id)">查看推理过程</el-button>
             </div>
           </div>
         </div>
@@ -38,9 +41,10 @@
           <el-button>📄 上传报告</el-button>
         </el-upload>
         <el-upload :show-file-list="false" accept=".wav,.mp3" :before-upload="f => uploadAudio(f)">
-          <el-button>🎙️ 上传音频（自动转写）</el-button>
+          <el-button>🎙️ 上传音频</el-button>
         </el-upload>
-        <el-input v-model="input" placeholder="输入优化要求（支持：润色 / 改写 / 扩写 / 总结 / 排版）"
+        <el-input v-model="input"
+                  placeholder="直接提问（如：查一下楚天云溪的进度 / 政策对设备联网有什么要求 / 看下今年漏斗数据）；上传报告后输入 润色 / 改写 / 扩写 / 总结 / 排版 可修改报告"
                   @keyup.enter="send" />
         <el-button type="primary" :disabled="!input" @click="send">发送</el-button>
       </div>
@@ -48,6 +52,33 @@
     <el-main v-else class="chat-pane">
       <el-empty description="选择或新建一个对话" />
     </el-main>
+
+    <!-- 智能体推理过程（ReAct 步骤时间线，数据来自 agent_step 表） -->
+    <el-dialog v-model="stepsVisible" title="智能体推理过程（ReAct）" width="72%" top="6vh">
+      <div v-if="stepsRun" class="run-meta">
+        <el-tag size="small" :type="stepsRun.status === 'SUCCEEDED' ? 'success' : 'warning'">
+          {{ stepsRun.status }}
+        </el-tag>
+        <span>模型：{{ stepsRun.modelId || '-' }}</span>
+        <span>步数：{{ stepsRun.stepsCount }}</span>
+        <span v-if="stepsRun.errorCode">标记：{{ stepsRun.errorCode }}</span>
+      </div>
+      <div v-loading="stepsLoading" class="steps-box">
+        <div v-for="s in steps" :key="s.id" class="step" :class="'step-' + s.type">
+          <div class="step-head">
+            <span class="step-badge">{{ badgeOf(s.type) }}</span>
+            <span v-if="s.type === 'ACTION'" class="step-tool">工具：{{ s.toolName }}</span>
+            <el-tag v-if="s.type === 'OBSERVATION' && s.success === false" type="danger" size="small">失败</el-tag>
+            <el-tag v-if="s.type === 'OBSERVATION' && s.success === true" type="success" size="small">成功</el-tag>
+            <span v-if="s.latencyMs !== null && s.latencyMs !== undefined" class="step-cost">{{ s.latencyMs }} ms</span>
+          </div>
+          <div v-if="s.thought" class="step-text">{{ s.thought }}</div>
+          <pre v-if="s.toolArgs" class="step-pre">参数：{{ s.toolArgs }}</pre>
+          <pre v-if="s.observation" class="step-pre">{{ s.observation }}</pre>
+        </div>
+        <el-empty v-if="!stepsLoading && !steps.length" description="暂无步骤" />
+      </div>
+    </el-dialog>
   </el-container>
 </template>
 
@@ -63,6 +94,12 @@ const messages = ref<any[]>([])
 const input = ref('')
 const msgBox = ref<HTMLElement>()
 let timer: any = null
+
+// 推理过程弹窗
+const stepsVisible = ref(false)
+const stepsLoading = ref(false)
+const stepsRun = ref<any>(null)
+const steps = ref<any[]>([])
 
 async function loadConvs() {
   const r = await api.aiConversations()
@@ -156,6 +193,33 @@ async function removeConv(id: number) {
   await loadConvs()
 }
 
+async function showSteps(taskId: number) {
+  stepsVisible.value = true
+  stepsLoading.value = true
+  stepsRun.value = null
+  steps.value = []
+  try {
+    const r = await api.agentRunByTask(taskId)
+    stepsRun.value = r.data.run
+    steps.value = r.data.steps || []
+  } catch (e) {
+    ElMessage.error((e as ApiError).message || '加载推理过程失败')
+  } finally {
+    stepsLoading.value = false
+  }
+}
+
+function badgeOf(type: string) {
+  switch (type) {
+    case 'THOUGHT': return '💭 思考'
+    case 'ACTION': return '🔧 行动'
+    case 'OBSERVATION': return '👁 观察'
+    case 'FINAL': return '✅ 最终回答'
+    case 'ERROR': return '⚠️ 异常'
+    default: return type
+  }
+}
+
 onMounted(loadConvs)
 onUnmounted(() => clearTimeout(timer))
 </script>
@@ -173,8 +237,24 @@ onUnmounted(() => clearTimeout(timer))
 .msg { display: flex; margin-bottom: 10px; }
 .msg.USER { justify-content: flex-start; }
 .msg.ASSISTANT { justify-content: flex-end; }
-.bubble { max-width: 70%; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+.bubble { max-width: 70%; padding: 10px 14px; border-radius: 10px; font-size: 14px; white-space: pre-wrap; }
 .msg.USER .bubble { background: #f0f2f5; }
 .msg.ASSISTANT .bubble { background: #ecf5ff; }
 .input-bar { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e4e7ed; }
+
+.run-meta { display: flex; gap: 12px; align-items: center; color: #606266; font-size: 13px; margin-bottom: 10px; }
+.steps-box { max-height: 64vh; overflow: auto; }
+.step { border-left: 3px solid #dcdfe6; padding: 6px 10px; margin: 10px 0; background: #fafbfc; border-radius: 0 6px 6px 0; }
+.step-THOUGHT { border-left-color: #909399; }
+.step-ACTION { border-left-color: #409eff; }
+.step-OBSERVATION { border-left-color: #67c23a; }
+.step-FINAL { border-left-color: #67c23a; background: #f0f9eb; }
+.step-ERROR { border-left-color: #f56c6c; background: #fef0f0; }
+.step-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.step-badge { font-weight: 600; }
+.step-tool { color: #409eff; font-family: Consolas, monospace; }
+.step-cost { color: #909399; font-size: 12px; margin-left: auto; }
+.step-text { margin-top: 4px; font-size: 13px; white-space: pre-wrap; }
+.step-pre { margin: 6px 0 0; padding: 6px 8px; background: #fff; border: 1px solid #ebeef5; border-radius: 4px;
+  font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow: auto; }
 </style>

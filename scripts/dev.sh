@@ -14,7 +14,7 @@ else
 fi
 
 if [ "$1" = "mysql" ]; then
-  exec mvn -B -q spring-boot:run
+  exec mvn -B -q spring-boot:run -Dspring-boot.run.arguments="--server.port=${APP_PORT:-18080}"
 else
   exec mvn -B -q spring-boot:run -Pdemo -Dspring-boot.run.arguments="--server.port=18080 --spring.datasource.url=jdbc:h2:mem:sme;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1 --spring.datasource.username=sa --spring.datasource.password= --spring.session.jdbc.initialize-schema=always"
 fi

@@ -31,12 +31,13 @@ app:
   templates-dir: ${TEMPLATES_DIR:../templates}
   storage-dir: ${STORAGE_DIR:./data/uploads}
   ai:
-    provider: ${AI_PROVIDER:mock}          # mock | openai（LLM 网关）
-    asr-provider: ${AI_ASR_PROVIDER:}      # mock | openai；留空跟随 provider（网关无 audio 接口时单独设 mock）
-    base-url: ${AI_BASE_URL:}              # OpenAI 兼容网关地址（provider=openai 时必填）
-    api-key: ${AI_API_KEY:}
-    model: ${AI_MODEL:gpt-4o-mini}
-    asr-model: ${AI_ASR_MODEL:whisper-1}
+    provider: ${AI_PROVIDER:mock}          # mock | openai；openai=按模型注册表路由
+    asr-provider: ${AI_ASR_PROVIDER:}      # mock | openai；留空跟随 provider（网关无 audio 接口时设 mock）
+    config-file: ${AI_CONFIG_FILE:config/models.yaml}   # 模型注册表（统一切换模型/角色路由）
+    base-url: ${AI_BASE_URL:}              # 兼容回退：无 models.yaml 时使用
+    api-key: ${AI_API_KEY:}                # 密钥只从环境变量读取（models.yaml 里用 apiKeyEnv 引用）
+    model: ${AI_MODEL:}
+    asr-model: ${AI_ASR_MODEL:}
     timeout-seconds: ${AI_TIMEOUT_SECONDS:120}
   task:
     concurrency: ${TASK_CONCURRENCY:2}

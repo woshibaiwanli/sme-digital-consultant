@@ -38,4 +38,5 @@ codes:
   - { code: TASK_NOT_RETRYABLE,   http: 400, source: architect, message_source: proposal, retryable: false, display: toast, action: 无 }
   - { code: TASK_RUNNING,         http: 409, source: architect, message_source: proposal, retryable: false, display: toast, action: 等待完成 }
   - { code: INTERRUPTED_BY_RESTART, http: 0, source: architect, message_source: proposal, retryable: true, display: banner, action: 重试, note: "重启自愈标记，存于任务记录" }
+  - { code: AGENT_MAX_STEPS_EXCEEDED, http: 0, source: architect, message_source: proposal, retryable: false, display: message, action: 重新提问或缩小范围, note: "agent_run.error_code 到达最大推理步数（任务本身成功，消息给说明）" }
   - { code: INTERNAL_ERROR,       http: 500, source: architect, message_source: proposal, retryable: false, display: toast, action: 提供 request_id 联系管理员 }

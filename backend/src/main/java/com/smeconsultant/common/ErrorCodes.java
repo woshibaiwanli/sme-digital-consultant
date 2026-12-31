@@ -44,6 +44,7 @@ public final class ErrorCodes {
     public static final String TASK_NOT_RETRYABLE = "TASK_NOT_RETRYABLE";           // 400
     public static final String TASK_RUNNING = "TASK_RUNNING";                       // 409
     public static final String INTERRUPTED_BY_RESTART = "INTERRUPTED_BY_RESTART";   // 任务态标记
+    public static final String AGENT_MAX_STEPS_EXCEEDED = "AGENT_MAX_STEPS_EXCEEDED"; // 智能体达到最大推理步数（运行状态标记）
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";                   // 500
 
     private static final Map<String, Integer> HTTP = Map.ofEntries(
