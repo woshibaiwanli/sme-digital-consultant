@@ -95,7 +95,7 @@ sme-digital-consultant/
 
 ```bash
 docker run -d --name sme-mysql -p 3307:3306 -e TZ=Asia/Shanghai \
-  -e MYSQL_ROOT_PASSWORD=sme123456 -e MYSQL_DATABASE=sme_consultant mysql:8.0
+  -e MYSQL_ROOT_PASSWORD=change-me -e MYSQL_DATABASE=sme_consultant mysql:8.0
 ```
 
 首次启动后端时 Flyway 会自动执行 V1→V2→V3 迁移。
@@ -110,7 +110,7 @@ AI_ASR_PROVIDER=mock          # 网关无 OpenAI 风格 /audio/transcriptions �
 AI_API_KEY=<你的网关 Key>      # models.yaml 里通过 apiKeyEnv: AI_API_KEY 引用
 DB_URL='jdbc:mysql://localhost:3307/sme_consultant?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false'
 DB_USERNAME=root
-DB_PASSWORD=sme123456
+DB_PASSWORD=change-me
 ```
 
 ### 3) 启动
