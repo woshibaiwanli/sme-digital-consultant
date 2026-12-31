@@ -20,7 +20,7 @@
 ## 已定决策
 
 - **D1 = A**：全新从零实现，不读取、不借鉴、不对比当前目录下任何其他项目。
-- **D7 = GitHub**：账号 `woshibaiwanli`；目标仓库 `woshibaiwanli/sme-digital-consultant`（建议 Private，待确认）。
+- **D7 = GitHub**：账号 `woshibaiwanli`；目标仓库 `woshibaiwanli/sme-digital-consultant`（**Public，已确认**；推送前已脱敏并附 MIT 许可）。
 - **后端**：Java 21 LTS + Spring Boot 4.1.x（Spring MVC + Spring Security 7 会话/CSRF + Spring JDBC `JdbcClient` + Flyway + Spring AI 2.0.x + Apache POI/poi-tl）。
 - **前端**：Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + docx-preview。
 - **数据库/部署**：MySQL 8；Docker Compose + Nginx；GitHub Actions CI。
@@ -59,4 +59,4 @@ sme-digital-consultant/
 
 ## 许可
 
-内部练习项目，未开放许可。
+MIT License（见 [LICENSE](LICENSE)）。仓库公开，欢迎学习交流；请勿将其用于真实商业交付。
