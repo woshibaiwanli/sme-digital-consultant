@@ -4,7 +4,7 @@
 
 > **项目定位**：个人 Java 全栈练手项目；不投入真实业务使用，但按“可上线”的工程标准规划、实现与验收。演示数据全部自拟。
 >
-> **当前状态：规划 v2.0 已重写，等待确认**。尚未编写任何业务代码，也尚未连接 GitHub 远程仓库。
+> **当前状态：v2.0 规划已确认并推送 GitHub（Public）**；尚未编写业务代码，M0 已就绪待开工。
 
 ## 先看什么
 
@@ -20,7 +20,7 @@
 ## 已定决策
 
 - **D1 = A**：全新从零实现，不读取、不借鉴、不对比当前目录下任何其他项目。
-- **D7 = GitHub**：账号 `woshibaiwanli`；目标仓库 `woshibaiwanli/sme-digital-consultant`（**Public，已确认**；推送前已脱敏并附 MIT 许可）。
+- **D7 = GitHub**：账号 `woshibaiwanli`；仓库 **`woshibaiwanli/sme-digital-consultant`（Public，已创建并推送）**：https://github.com/woshibaiwanli/sme-digital-consultant
 - **后端**：Java 21 LTS + Spring Boot 4.1.x（Spring MVC + Spring Security 7 会话/CSRF + Spring JDBC `JdbcClient` + Flyway + Spring AI 2.0.x + Apache POI/poi-tl）。
 - **前端**：Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + docx-preview。
 - **数据库/部署**：MySQL 8；Docker Compose + Nginx；GitHub Actions CI。
@@ -28,13 +28,12 @@
 ## 当前已完成（2026-12-31）
 
 - [x] 项目目录 `sme-digital-consultant/`
-- [x] 本地 Git 仓库重建为干净历史：单提交 `3bc005c docs(plan): 重写项目规划为 Java 全栈方案`
-- [x] T1–T8 全部按默认确认；Docker Desktop 实测可用（29.10.2）
-- [x] 生成 SSH 密钥 `~/.ssh/id_ed25519`，远程 `origin` 已配置
-- [x] 连接器尝试创建私有仓库：GitHub 返回 `403`（令牌无创建权限）
-- [ ] **你在网页新建空私有仓库 `woshibaiwanli/sme-digital-consultant` 并添加公钥**（见规划 9.2）
-- [ ] 首次推送 `git push -u origin main`
-- [ ] M0：模板/规则/样例、ADR-0001、环境验证
+- [x] 本地 Git 仓库重建为干净历史；规划 v2.0 全文重写并提交
+- [x] T1–T8 按默认确认；仓库可见性 Public（作品集）；Docker Desktop 实测可用
+- [x] 公开仓库已创建并完成首次推送：https://github.com/woshibaiwanli/sme-digital-consultant
+- [x] GitHub 上建立 M0–M8 Milestones、7 个标签、M0 Issues（#1–#4）
+- [x] 脱敏复查通过（公司/地域/需求原文 0 命中）并附 MIT 许可
+- [ ] M0：JDK21/Docker 环境验证（Issue #1）、模板/规则/样例（#2）、ADR-0001（#3）、仓库骨架（#4）
 - [ ] M1：后端底座与身份权限（尚未开始）
 
 ## 规划中的目录结构（M1 起逐步落地）
