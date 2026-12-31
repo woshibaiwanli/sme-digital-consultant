@@ -15,6 +15,11 @@ public final class ErrorCodes {
     public static final String AUTH_LOGIN_FAILED = "AUTH_LOGIN_FAILED";         // 401
     public static final String AUTH_NO_PERMISSION = "AUTH_NO_PERMISSION";       // 403
 
+    // ---- 参数 ----
+    public static final String PARAM_INVALID = "PARAM_INVALID";                 // 400
+    public static final String RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND";       // 404
+    public static final String METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED";       // 405
+
     // ---- 文件 ----
     public static final String FILE_FORMAT_UNSUPPORTED = "FILE_FORMAT_UNSUPPORTED"; // 400
     public static final String FILE_SIZE_EXCEEDED = "FILE_SIZE_EXCEEDED";           // 400
@@ -51,6 +56,9 @@ public final class ErrorCodes {
             Map.entry(AUTH_UNAUTHENTICATED, 401),
             Map.entry(AUTH_LOGIN_FAILED, 401),
             Map.entry(AUTH_NO_PERMISSION, 403),
+            Map.entry(PARAM_INVALID, 400),
+            Map.entry(RESOURCE_NOT_FOUND, 404),
+            Map.entry(METHOD_NOT_ALLOWED, 405),
             Map.entry(FILE_FORMAT_UNSUPPORTED, 400),
             Map.entry(FILE_SIZE_EXCEEDED, 400),
             Map.entry(FILE_COUNT_EXCEEDED, 400),

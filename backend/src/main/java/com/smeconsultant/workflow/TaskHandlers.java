@@ -6,28 +6,24 @@ import org.springframework.stereotype.Component;
 
 /**
  * 任务类型 → 处理器分发。
+ * 报告改写 / 语音转写已收敛为智能体同步工具（report_optimize / audio_transcribe），不再有独立任务类型。
  */
 @Component
 public class TaskHandlers {
 
-    private final com.smeconsultant.workflow.ScreeningService screening;
-    private final com.smeconsultant.workflow.InterviewService interview;
-    private final com.smeconsultant.workflow.SolutionService solution;
-    private final com.smeconsultant.workflow.DeclarationService declaration;
-    private final com.smeconsultant.assistant.AssistantService assistant;
+    private final ScreeningService screening;
+    private final InterviewService interview;
+    private final SolutionService solution;
+    private final DeclarationService declaration;
     private final AgentRunService agentRunService;
 
-    public TaskHandlers(com.smeconsultant.workflow.ScreeningService screening,
-                        com.smeconsultant.workflow.InterviewService interview,
-                        com.smeconsultant.workflow.SolutionService solution,
-                        com.smeconsultant.workflow.DeclarationService declaration,
-                        com.smeconsultant.assistant.AssistantService assistant,
+    public TaskHandlers(ScreeningService screening, InterviewService interview,
+                        SolutionService solution, DeclarationService declaration,
                         AgentRunService agentRunService) {
         this.screening = screening;
         this.interview = interview;
         this.solution = solution;
         this.declaration = declaration;
-        this.assistant = assistant;
         this.agentRunService = agentRunService;
     }
 
@@ -38,8 +34,6 @@ public class TaskHandlers {
             case "REPORT_GENERATE" -> interview.runReport(t);
             case "SOLUTION_GENERATE" -> solution.runGenerate(t);
             case "DECLARATION_GENERATE" -> declaration.runGenerate(t);
-            case "REPORT_OPTIMIZE" -> assistant.runOptimize(t);
-            case "ASR_TRANSCRIBE" -> assistant.runTranscribe(t);
             case "AGENT_RUN" -> agentRunService.execute(Long.parseLong(t.bizRef()), t.id());
             default -> tasksFailUnknown(t);
         }

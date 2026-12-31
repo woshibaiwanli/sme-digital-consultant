@@ -47,6 +47,7 @@ public class TaskService {
         if (!"failed".equals(t.status()) || !Boolean.TRUE.equals(t.retryable())) {
             throw new BizException(ErrorCodes.TASK_NOT_RETRYABLE, "该任务不支持重试");
         }
-        return tasks.insert(t.taskType(), t.enterpriseProjectId(), t.stage(), null, userId);
+        // 复制原任务的业务引用（bizRef）与智能体归属，旧任务行保留作审计
+        return tasks.insertRetry(t, tasks.agentRunIdOf(id), userId);
     }
 }

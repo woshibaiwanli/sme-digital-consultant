@@ -130,4 +130,44 @@ public class TaskRepo {
         Long n = jdbc.sql("SELECT COUNT(*) FROM ai_task WHERE status = 'running'").query(Long.class).single();
         return n == null ? 0 : n;
     }
+
+    // ---- 智能体关联（V3）：任务归属到发起它的 agent_run ----
+
+    /** 任务绑定到智能体运行（仅当尚未绑定时写入，避免幂等复用把别人的任务抢走）。 */
+    public void bindAgentRunIfAbsent(long taskId, long runId) {
+        jdbc.sql("UPDATE ai_task SET agent_run_id = ? WHERE id = ? AND agent_run_id IS NULL")
+                .param(runId).param(taskId).update();
+    }
+
+    public Long agentRunIdOf(long taskId) {
+        return jdbc.sql("SELECT agent_run_id FROM ai_task WHERE id = ?")
+                .param(taskId).query(Long.class).optional().orElse(null);
+    }
+
+    /** 某次智能体运行触发的全部后台任务（含重试产生的旧失败任务，按 id 升序）。 */
+    public List<com.smeconsultant.repo.Rows.AgentTaskView> findByAgentRun(long runId) {
+        return jdbc.sql("""
+                SELECT id, task_type AS taskType, enterprise_project_id AS enterpriseProjectId,
+                       status, progress, stage, error_code AS errorCode, error_msg AS errorMsg,
+                       retryable, created_at AS createdAt, finished_at AS finishedAt,
+                       result_json AS resultJson
+                FROM ai_task WHERE agent_run_id = ? ORDER BY id
+                """).param(runId).query(com.smeconsultant.repo.Rows.AgentTaskView.class).list();
+    }
+
+    /**
+     * 重试：按旧任务原样新建一条（复制 biz_ref / agent_run_id，否则重试后处理器拿不到业务引用）。
+     * 旧任务保留作审计。
+     */
+    public long insertRetry(TaskRow old, Long agentRunId, Long userId) {
+        return KeyGen.insert(np, """
+                INSERT INTO ai_task (task_type, enterprise_project_id, stage, input_hash, created_by,
+                                     biz_ref, agent_run_id)
+                VALUES (:type, :epId, :stage, :hash, :userId, :bizRef, :runId)
+                """, new MapSqlParameterSource()
+                .addValue("type", old.taskType()).addValue("epId", old.enterpriseProjectId())
+                .addValue("stage", old.stage()).addValue("hash", old.inputHash())
+                .addValue("userId", userId).addValue("bizRef", old.bizRef())
+                .addValue("runId", agentRunId));
+    }
 }

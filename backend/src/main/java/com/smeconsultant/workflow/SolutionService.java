@@ -109,7 +109,8 @@ public class SolutionService {
                 "解决方案-" + variant + "-" + ent.name() + "-v1.docx", rendered, task.createdBy());
         gen.snapshot(epId, "solution", f.id(), templateRel, "deterministic", null,
                 Map.of("variant", variant, "key", key), task.createdBy());
-        tasks.success(task.id(), GenSupport.Jsons.write(Map.of("fileId", f.id(), "variant", variant)),
+        tasks.success(task.id(), GenSupport.Jsons.write(Map.of(
+                        "fileId", f.id(), "variant", variant, "fileName", f.fileName())),
                 String.valueOf(f.id()));
     }
 }
