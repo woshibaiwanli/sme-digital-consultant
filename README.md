@@ -25,12 +25,16 @@
 - **前端**：Vue 3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + ECharts + docx-preview。
 - **数据库/部署**：MySQL 8；Docker Compose + Nginx；GitHub Actions CI。
 
-## 当前已完成
+## 当前已完成（2026-12-31）
 
 - [x] 项目目录 `sme-digital-consultant/`
-- [x] 本地 Git 仓库（`main`）；规划 v2.0 全文重写（待重建为干净历史并提交）
-- [ ] GitHub 仓库创建与首次推送（待你确认 T1–T3）
-- [ ] M0：模板/规则/样例、环境验证（JDK 21、Docker/MySQL）
+- [x] 本地 Git 仓库重建为干净历史：单提交 `3bc005c docs(plan): 重写项目规划为 Java 全栈方案`
+- [x] T1–T8 全部按默认确认；Docker Desktop 实测可用（29.10.2）
+- [x] 生成 SSH 密钥 `~/.ssh/id_ed25519`，远程 `origin` 已配置
+- [x] 连接器尝试创建私有仓库：GitHub 返回 `403`（令牌无创建权限）
+- [ ] **你在网页新建空私有仓库 `woshibaiwanli/sme-digital-consultant` 并添加公钥**（见规划 9.2）
+- [ ] 首次推送 `git push -u origin main`
+- [ ] M0：模板/规则/样例、ADR-0001、环境验证
 - [ ] M1：后端底座与身份权限（尚未开始）
 
 ## 规划中的目录结构（M1 起逐步落地）
@@ -50,8 +54,8 @@ sme-digital-consultant/
 ## 本机环境准备（M0）
 
 - 当前默认 `java` 是 1.8；JDK 21 位于 `D:/Java/jdk21`（21.0.7 LTS），M0 需把项目 `JAVA_HOME` 切到它。
-- 已有：Maven 3.9.4、Node 22.23.4 / npm 10.9.9、MySQL 8.0.43。
-- 缺少：Docker 不在 PATH，M0 需安装 Docker Desktop（或先使用本机 MySQL 开发，CI 用 Testcontainers）。
+- 已有：Maven 3.9.4、Node 22.23.4 / npm 10.9.9、MySQL 8.0.43、**Docker Desktop（实测 29.10.2，守护进程运行中）**。
+- SSH 密钥已生成（`~/.ssh/id_ed25519`），公钥待添加到 GitHub；远程 `origin` 已配置。
 
 ## 许可
 
