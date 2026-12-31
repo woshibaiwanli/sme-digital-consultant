@@ -15,10 +15,16 @@ public record AppProperties(
         Task task
 ) {
 
-    public record Ai(String provider, String baseUrl, String apiKey, String model,
+    public record Ai(String provider, String asrProvider, String baseUrl, String apiKey, String model,
                      String asrModel, int timeoutSeconds) {
         public boolean openai() {
             return "openai".equalsIgnoreCase(provider);
+        }
+
+        /** ASR 独立开关：未配置时跟随 provider（网关不支持 audio 接口时可单独保持 mock）。 */
+        public boolean asrOpenai() {
+            String p = (asrProvider == null || asrProvider.isBlank()) ? provider : asrProvider;
+            return "openai".equalsIgnoreCase(p);
         }
     }
 

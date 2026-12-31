@@ -31,7 +31,8 @@ app:
   templates-dir: ${TEMPLATES_DIR:../templates}
   storage-dir: ${STORAGE_DIR:./data/uploads}
   ai:
-    provider: ${AI_PROVIDER:mock}          # mock | openai
+    provider: ${AI_PROVIDER:mock}          # mock | openai（LLM 网关）
+    asr-provider: ${AI_ASR_PROVIDER:}      # mock | openai；留空跟随 provider（网关无 audio 接口时单独设 mock）
     base-url: ${AI_BASE_URL:}              # OpenAI 兼容网关地址（provider=openai 时必填）
     api-key: ${AI_API_KEY:}
     model: ${AI_MODEL:gpt-4o-mini}

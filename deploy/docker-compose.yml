@@ -25,6 +25,7 @@ services:
       TEMPLATES_DIR: /app/templates
       STORAGE_DIR: /app/data/uploads
       AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_ASR_PROVIDER: ${AI_ASR_PROVIDER:-mock}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-}

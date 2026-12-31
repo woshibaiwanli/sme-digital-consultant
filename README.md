@@ -82,6 +82,25 @@ scripts/    模板生成 / 环境切换 / E2E 演示脚本
 - ADR：[`docs/adr/0001-stack-baseline.md`](docs/adr/0001-stack-baseline.md)
 - 需求原型说明（原文不入库）：[`docs/requirements/README.md`](docs/requirements/README.md)
 
+## 接入真实大模型（已支持）
+
+项目默认 Mock AI（离线可跑）；已实测接入 OpenAI 兼容网关并跑通全链路：
+
+1. 新建 **不入库** 的 `backend/.env.local`（已被 `.gitignore` 覆盖）：
+
+   ```bash
+   AI_PROVIDER=openai
+   AI_ASR_PROVIDER=mock        # 网关无 OpenAI 风格 /audio/transcriptions 时保持 mock
+   AI_BASE_URL=<OpenAI 兼容网关地址>
+   AI_API_KEY=<你的 Key>       # 只放本机，绝不提交
+   AI_MODEL=<网关模型名>        # 如 qwen-flash-2025-07-28
+   ```
+
+2. 启动：`bash scripts/dev.sh`（H2 演示）或 `bash scripts/dev.sh mysql`；Compose 部署则在 `deploy/.env` 填同名变量。
+
+提示词契约（prompts-v2）：四类任务（抽取/报告/申报书/改写）均要求模型**只输出固定键的 JSON**，
+服务端做代码围栏剥离与"无残留占位符"检查；AI 只做抽取与文本生成，算分/状态/口径均为确定性代码。
+
 ## 已知边界（演示项目）
 
 - AI/ASR 默认 Mock（`AI_PROVIDER=openai` 可切真实 OpenAI 兼容网关）。

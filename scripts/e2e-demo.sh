@@ -58,7 +58,7 @@ echo "6) extract task: $(wait_task $TASK1 | python -c "import sys,json;d=json.lo
 
 # 保存初筛修正（结论=约深度访谈）
 FIELDS=$(curl -s -b $T/cookies -H "$H" -H "Content-Type: application/json" -X PATCH \
-  -d '{"name":"楚天云溪机械制造有限公司$TS","address":"湖北省襄阳市云溪区工业园区纬三路 18 号（虚构）","employees":"86 人","yearOutput":"2000万-5000万","industry":"装备制造","surveyDate":"2027-01-12","contact":"王建国 138xxxx1234","digitalStage":"单点系统（孤岛）","willingness":"高（主动想做）","systems":"无系统","priority":"A 优先跟进","conclusion":"约深度访谈"}' \
+  -d "{\"name\":\"楚天云溪机械制造有限公司$TS\",\"address\":\"湖北省襄阳市云溪区工业园区纬三路 18 号（虚构）\",\"employees\":\"86 人\",\"yearOutput\":\"2000万-5000万\",\"industry\":\"装备制造\",\"surveyDate\":\"2027-01-12\",\"contact\":\"王建国 138xxxx1234\",\"digitalStage\":\"单点系统（孤岛）\",\"willingness\":\"高（主动想做）\",\"systems\":\"无系统\",\"priority\":\"A 优先跟进\",\"conclusion\":\"约深度访谈\"}" \
   $BASE/api/enterprise-projects/$EP_ID/screening/fields)
 echo "7) apply screening: $FIELDS"
 
