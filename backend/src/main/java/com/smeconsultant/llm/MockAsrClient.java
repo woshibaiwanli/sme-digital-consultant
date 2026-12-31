@@ -1,10 +1,9 @@
-package com.smeconsultant.ai;
-
+package com.smeconsultant.llm;
 
 /**
  * Mock ASR：返回确定性的演示转写文本（不联网）。
  */
-public class MockAsrGateway implements AsrGateway {
+public class MockAsrClient implements AsrClient {
 
     @Override
     public String transcribe(String profile, byte[] audio, String fileName, String mime) {

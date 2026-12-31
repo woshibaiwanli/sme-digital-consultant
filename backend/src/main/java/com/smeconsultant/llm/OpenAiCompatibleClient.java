@@ -1,8 +1,7 @@
-package com.smeconsultant.ai;
+package com.smeconsultant.llm;
 
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;
-import com.smeconsultant.config.AppProperties;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
@@ -13,27 +12,32 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * OpenAI 兼容实现（base_url/key/model 全走配置；换供应商不改业务代码）。
+ * OpenAI 兼容 Chat Completions 客户端（base_url / key / model / timeout 由 ModelRegistry 路由决定）。
+ * 负责：请求封装、超时、错误码映射、剥离模型输出中的 markdown 代码围栏。
  */
-public class OpenAiLlmGateway implements LlmGateway {
+public class OpenAiCompatibleClient {
 
     private static final Pattern JSON_BLOCK = Pattern.compile("```(?:json)?\\s*([\\s\\S]*?)```");
 
-    private final AppProperties.Ai cfg;
+    private final String model;
     private final RestClient rest;
 
-    public OpenAiLlmGateway(AppProperties props) {
-        this.cfg = props.ai();
+    public OpenAiCompatibleClient(String baseUrl, String apiKey, String model, int timeoutSeconds) {
+        this.model = model;
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(10));
+        factory.setReadTimeout(Duration.ofSeconds(Math.max(5, timeoutSeconds)));
         this.rest = RestClient.builder()
-                .baseUrl(cfg.baseUrl())
-                .defaultHeader("Authorization", "Bearer " + cfg.apiKey())
+                .baseUrl(baseUrl)
+                .requestFactory(factory)
+                .defaultHeader("Authorization", "Bearer " + apiKey)
                 .build();
     }
 
-    @Override
-    public String completeJson(String profile, String systemPrompt, String userPrompt) {
+    /** 返回模型输出的 JSON 文本（已剥离代码围栏）。 */
+    public String completeJson(String systemPrompt, String userPrompt) {
         Map<String, Object> body = Map.of(
-                "model", cfg.model(),
+                "model", model,
                 "temperature", 0.2,
                 "messages", List.of(
                         Map.of("role", "system", "content", systemPrompt),
@@ -79,10 +83,5 @@ public class OpenAiLlmGateway implements LlmGateway {
             return m.group(1).trim();
         }
         return s.trim();
-    }
-
-    @Override
-    public boolean isMock() {
-        return false;
     }
 }

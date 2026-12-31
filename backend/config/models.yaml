@@ -1,0 +1,40 @@
+# =====================================================================
+# 模型注册表：统一配置"用哪个模型 / 走哪个供应商 / 哪个角色用什么模型"
+# ---------------------------------------------------------------------
+# 切换模型的三种方式：
+#   1. 改本文件：如把 roles.agent 改成另一个模型（见下方示例注释）
+#   2. 环境变量覆盖：AI_PROVIDER=mock 全部走 Mock；或删掉本文件用 AI_BASE_URL/AI_API_KEY/AI_MODEL 回退
+#   3. 单角色切换：把某个角色指向 type=mock 的模型（如离线调试抽取而其余走真实模型）
+# 密钥不写入本文件：apiKeyEnv 指向环境变量名（backend/.env.local 或部署环境变量）
+# =====================================================================
+version: 1
+
+providers:
+  - id: maas
+    type: openai-compatible
+    baseUrl: https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1
+    apiKeyEnv: AI_API_KEY
+  - id: mock
+    type: mock
+
+models:
+  - id: qwen-flash
+    provider: maas
+    name: qwen-flash-2025-07-28
+    timeoutSeconds: 120
+  # 示例：换更强模型做智能体推理（取消注释并改 roles.agent 即可）
+  # - id: qwen-max
+  #   provider: maas
+  #   name: qwen4-max
+  #   timeoutSeconds: 180
+  - id: mock-default
+    provider: mock
+    name: mock
+
+# 角色路由：default 必填，其余角色未写则回落到 default
+roles:
+  default: qwen-flash
+  extract: qwen-flash
+  generate: qwen-flash
+  optimize: qwen-flash
+  agent: qwen-flash

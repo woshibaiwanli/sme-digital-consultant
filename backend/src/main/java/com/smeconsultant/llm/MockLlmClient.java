@@ -1,4 +1,4 @@
-package com.smeconsultant.ai;
+package com.smeconsultant.llm;
 
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -13,15 +13,15 @@ import java.util.regex.Pattern;
  * Mock LLM：确定性实现，无 Key 也能完整开发/演示/跑 CI。
  * 协议：userPrompt 首行 TASK=<type>，随后为 "键: 值" 行（值已由解析层归一）。
  */
-public class MockLlmGateway implements LlmGateway {
+public class MockLlmClient implements LlmClient {
 
-    private static final Logger log = LoggerFactory.getLogger(MockLlmGateway.class);
+    private static final Logger log = LoggerFactory.getLogger(MockLlmClient.class);
     private static final Pattern LINE = Pattern.compile("^([^:\\n]{1,30})\\s*[:：]\\s*(.+)$");
 
     private final ObjectMapper om = new ObjectMapper();
 
     @Override
-    public String completeJson(String profile, String systemPrompt, String userPrompt) {
+    public String completeJson(String role, String systemPrompt, String userPrompt) {
         String task = firstLine(userPrompt).replace("TASK=", "").trim();
         Map<String, String> kv = parseLines(userPrompt);
         try {
@@ -30,6 +30,7 @@ public class MockLlmGateway implements LlmGateway {
                 case "report" -> om.writeValueAsString(reportParagraphs(kv));
                 case "declaration" -> om.writeValueAsString(declarationSections(kv));
                 case "optimize" -> om.writeValueAsString(optimize(kv));
+                case "agent" -> om.writeValueAsString(agent(kv));
                 default -> om.writeValueAsString(Map.of("note", "unknown task: " + task));
             };
         } catch (Exception e) {
@@ -157,6 +158,16 @@ public class MockLlmGateway implements LlmGateway {
         return m;
     }
 
+    /** Mock 智能体：直接给出最终答案，保证离线/测试也能跑通 ReAct 流程框架。 */
+    private Map<String, Object> agent(Map<String, String> kv) {
+        String q = kv.getOrDefault("question", "（空）");
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("thought", "演示模型（Mock）不调用工具，直接给出最终回答");
+        m.put("final_answer", "（演示模型）已收到你的问题：" + q
+                + "。当前为 Mock 模式，未接入真实模型与工具；配置模型注册表后即可获得基于知识库与业务数据的推理回答。");
+        return m;
+    }
+
     private Map<String, String> parseLines(String prompt) {
         Map<String, String> kv = new LinkedHashMap<>();
         for (String line : prompt.split("\n")) {
@@ -184,5 +195,10 @@ public class MockLlmGateway implements LlmGateway {
     @Override
     public boolean isMock() {
         return true;
+    }
+
+    @Override
+    public String modelInfo(String role) {
+        return "mock";
     }
 }

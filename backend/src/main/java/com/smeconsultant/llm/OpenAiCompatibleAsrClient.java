@@ -1,28 +1,34 @@
-package com.smeconsultant.ai;
+package com.smeconsultant.llm;
 
 import com.smeconsultant.common.BizException;
 import com.smeconsultant.common.ErrorCodes;
-import com.smeconsultant.config.AppProperties;
-import java.util.Map;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
-/**
- * OpenAI 兼容 ASR（POST /audio/transcriptions，multipart）。
- */
-public class OpenAiAsrGateway implements AsrGateway {
+import java.time.Duration;
+import java.util.Map;
 
-    private final AppProperties.Ai cfg;
+/**
+ * OpenAI 兼容 ASR 客户端（POST /audio/transcriptions，multipart）。
+ * 注意：部分 MaaS 网关未提供该接口（实测 404），此时应在配置中把 asr-provider 设为 mock。
+ */
+public class OpenAiCompatibleAsrClient implements AsrClient {
+
+    private final String model;
     private final RestClient rest;
 
-    public OpenAiAsrGateway(AppProperties props) {
-        this.cfg = props.ai();
+    public OpenAiCompatibleAsrClient(String baseUrl, String apiKey, String model, int timeoutSeconds) {
+        this.model = model;
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(10));
+        factory.setReadTimeout(Duration.ofSeconds(Math.max(10, timeoutSeconds)));
         this.rest = RestClient.builder()
-                .baseUrl(cfg.baseUrl())
-                .defaultHeader("Authorization", "Bearer " + cfg.apiKey())
+                .baseUrl(baseUrl)
+                .requestFactory(factory)
+                .defaultHeader("Authorization", "Bearer " + apiKey)
                 .build();
     }
 
@@ -36,7 +42,7 @@ public class OpenAiAsrGateway implements AsrGateway {
                     return fileName;
                 }
             });
-            body.add("model", cfg.asrModel());
+            body.add("model", model);
             @SuppressWarnings("unchecked")
             Map<String, Object> resp = rest.post()
                     .uri("/audio/transcriptions")
